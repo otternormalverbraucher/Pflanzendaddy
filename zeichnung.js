@@ -60,3 +60,14 @@ export function party() {
   }
   document.body.append(p); setTimeout(() => p.remove(), 5000);
 }
+
+/** Echtes Stroboskop: zehn Blitze je Sekunde, drei Sekunden. Läuft nur, wenn es ausdrücklich eingeschaltet wurde. Jeder Tipp beendet es. */
+let licht, lichtuhr;
+export function stroboAus() { clearTimeout(lichtuhr); licht?.remove(); licht = null; document.documentElement.classList.remove('strobo'); }
+export function strobo() {
+  stroboAus();
+  if (RUHE()) return;
+  licht = document.createElement('button'); licht.className = 'licht'; licht.setAttribute('aria-label', 'Stroboskop beenden');
+  licht.onclick = stroboAus; document.body.append(licht); document.documentElement.classList.add('strobo');
+  scrollTo(0, 0); lichtuhr = setTimeout(stroboAus, 3000);
+}

@@ -168,3 +168,11 @@ dialog{width:min(360px,calc(100vw - 32px));border:3px solid var(--rand);border-r
  & .regen{color:#0a0a0a}& .blass{filter:grayscale(1)}
  & .mitfoto h1{text-shadow:0 0 1.5px #fff}
 }
+/* Stroboskop, nur nach Einschalten in den Einstellungen */
+#strobokasten{margin-top:12px}#strobokasten p{font-size:15px;margin:0}
+.licht{position:fixed;inset:0;z-index:20;width:100%;background:#000;animation:blitz .1s linear infinite}
+@keyframes blitz{0%,38%{opacity:0}38.01%,100%{opacity:.96}}
+:root.strobo .rumpf{animation:pose .8s linear infinite!important}:root.strobo .kopf{animation:kopfpose .8s linear infinite!important}
+@keyframes pose{0%,24.9%{transform:rotate(-4deg)}25%,49.9%{transform:translateY(-26px) rotate(3deg)}50%,74.9%{transform:rotate(5deg)}75%,100%{transform:translateY(-26px) rotate(-3deg)}}
+@keyframes kopfpose{0%,24.9%{transform:rotate(-9deg)}25%,49.9%{transform:rotate(7deg)}50%,74.9%{transform:rotate(11deg)}75%,100%{transform:rotate(-5deg)}}
+@media(prefers-reduced-motion:reduce){.licht{display:none}}

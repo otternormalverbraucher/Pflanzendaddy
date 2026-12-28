@@ -22,7 +22,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
 
   await s.goto(url); await text('auf deinen Home-Bildschirm'); await foto('installieren');
   await s.click('[data-tu=ohne-installation]'); await s.fill('#start-schluessel', 'geheim'); await foto('start'); await s.click('[data-tu=loslegen]'); await text('Hier stehen bald'); assert.ok(await s.locator('.l-froh .g-froh').count()); await foto('leer');
-  if (process.env.DUNKEL) { await s.goto(url + '#einstellungen'); await s.click('text=Dieselben Farben bei Nacht'); await s.waitForFunction(() => document.documentElement.dataset.thema === 'dunkel'); await s.waitForTimeout(400); await foto('themen'); await s.reload(); await s.waitForFunction(() => document.querySelector('[name=thema][value=dunkel]')?.checked && document.documentElement.dataset.thema === 'dunkel'); await s.goto(url + '#heute'); }
+  if (process.env.DUNKEL) { await s.goto(url + '#einstellungen'); await s.click('text=Dieselben Farben bei Nacht'); assert.ok(await s.locator('#strobokasten').isHidden()); await s.waitForFunction(() => document.documentElement.dataset.thema === 'dunkel'); await s.waitForTimeout(400); await foto('themen'); await s.reload(); await s.waitForFunction(() => document.querySelector('[name=thema][value=dunkel]')?.checked && document.documentElement.dataset.thema === 'dunkel'); await s.goto(url + '#heute'); }
   // Foto
   await s.click('text=Pflanze hinzufügen'); await foto('neu');
   await s.setInputFiles('#fotowahl', path.join(wurzel, 'bilder/plant-daddy-2-512.png')); await text('Who is she?');

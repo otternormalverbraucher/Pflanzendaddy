@@ -2,7 +2,7 @@ import * as k from './kern.js';
 import { GRUPPEN } from './arten.js';
 import { GEGOSSEN, GEDUENGT, blase, spruch } from './texte.js';
 import { THEMEN, gueltig, themaAnwenden } from './themen.js';
-import { daddy, farbe, ic, party, pflanzenbild, rahmenbild, regen, RUHE, wachszweig } from './zeichnung.js';
+import { daddy, farbe, ic, party, pflanzenbild, rahmenbild, regen, RUHE, strobo, stroboAus, wachszweig } from './zeichnung.js';
 import { lesen, schreiben } from './speicher.js';
 
 // Datenbank, Sicherungskennung und Kopfzeile heißen intern weiter „pflanzendaddy“, damit keine Daten verloren gehen.
@@ -14,7 +14,7 @@ const leiste = document.getElementById('leiste');
 const meldung = document.getElementById('meldung');
 const installiert = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
-/** daten: pflanzen, uhrzeit, gesendet (Stand der Erinnerungen), kurzbefehl (eingerichtet?), thema, gefeiert (Tag). Fotos liegen einzeln. */
+/** daten: pflanzen, uhrzeit, gesendet (Stand der Erinnerungen), kurzbefehl (eingerichtet?), thema, strobo (an?), gefeiert (Tag). Fotos liegen einzeln. */
 let daten;
 let schluessel = '';
 let neu = null; // laufende Eingabe einer neuen Pflanze
@@ -157,6 +157,8 @@ const ansichten = {
   einstellungen() {
     return seite(`${kopf('Einstellungen', 'heute')}
       <h2>Themes</h2><fieldset class="themen"><legend class="nurlaut">Theme auswählen</legend>${THEMEN.map((t) => `<label><input type="radio" name="thema" value="${t.id}" ${t.id === gueltig(daten.thema) ? 'checked' : ''}><span class="thema"><span class="probe" data-thema="${t.id}" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="wer"><b>${t.name}</b><small>${t.text}</small></span><span class="punkt">${ic('haken')}</span></span></label>`).join('')}</fieldset>
+      <div id="strobokasten" class="ruhig" ${gueltig(daten.thema) === 'brat' ? '' : 'hidden'}><label class="kasten"><b>Stroboskop, wenn alle gegossen sind</b><input type="checkbox" id="strobo" ${daten.strobo ? 'checked' : ''} ${RUHE() ? 'disabled' : ''}></label>
+        <p>${RUHE() ? 'Auf diesem iPhone ist „Bewegung reduzieren“ eingeschaltet. Das Stroboskop bleibt deshalb aus.' : 'Achtung: 3 Sekunden lang zehn Lichtblitze pro Sekunde. Das kann bei lichtempfindlichen Menschen Anfälle auslösen, auch beim ersten Mal. Tippen beendet es sofort.'}</p></div>
       <p class="tipp">Weitere Themes kommen später dazu.</p>
       <h2>Mitteilungen</h2><div class="stapel"><label class="feldname">Uhrzeit<input type="time" id="uhrzeit" value="${daten.uhrzeit}" required></label>
         ${daten.kurzbefehl ? '<button class="zweit" data-tu="abgleichen">Jetzt abgleichen</button>' : ''}<a class="zweit" href="#kurzbefehl">Mitteilungen ${daten.kurzbefehl ? 'noch einmal ' : ''}einrichten</a></div>
@@ -304,6 +306,7 @@ const tun = {
       if (location.hash !== adresse) return;
       await zeigen();
       const t = heute();
+      if (daten.strobo && gueltig(daten.thema) === 'brat' && art === 'giessen' && vorher.faellig <= t && !k.dran(daten.pflanzen, t, 'giessen').length) return strobo();
       if (/^(#heute)?$/.test(adresse) && daten.gefeiert !== t && vorher.faellig <= t && k.laune(daten.pflanzen, t) === 'froh') { daten.gefeiert = t; party(); await sichern(); }
     };
     clearTimeout(zeichenuhr);
@@ -405,7 +408,8 @@ inhalt.addEventListener('change', abgefangen(async (e) => {
   const f = e.target;
   if (f.id === 'fotowahl' && f.files[0]) return fotoVerarbeiten(f.files[0]);
   if (f.id === 'wiederherstellen' && f.files[0]) { await wiederherstellen(f.files[0]); f.value = ''; return; }
-  if (f.name === 'thema') { daten.thema = gueltig(f.value); themaAnwenden(daten.thema); randfarbe(); await sichern(); return; }
+  if (f.name === 'thema') { daten.thema = gueltig(f.value); themaAnwenden(daten.thema); randfarbe(); document.getElementById('strobokasten').hidden = daten.thema !== 'brat'; await sichern(); return; }
+  if (f.id === 'strobo') { daten.strobo = f.checked; await sichern(); return; }
   if (f.id === 'gegossen') neu.gegossen = f.checked;
   if (f.id === 'uhrzeit' && f.value) { daten.uhrzeit = f.value; await sichern(); }
   if (f.id === 'schluessel') { schluessel = f.value.trim(); await schreiben({ schluessel }); sagen('Schlüssel gespeichert.'); }
@@ -416,6 +420,8 @@ inhalt.addEventListener('change', abgefangen(async (e) => {
   }
 }));
 addEventListener('hashchange', abgefangen(zeigen));
+addEventListener('hashchange', stroboAus);
+document.addEventListener('visibilitychange', stroboAus);
 let gezeigterTag = heute();
 document.addEventListener('visibilitychange', () => {
   // Über Nacht offen geblieben: „Heute“ neu berechnen. Offene Eingaben bleiben unberührt.
