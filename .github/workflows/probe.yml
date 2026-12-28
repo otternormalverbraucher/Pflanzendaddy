@@ -1,0 +1,13 @@
+name: Kurzbefehl-Probe
+on:
+  push:
+    paths: ["kurzbefehl/**", ".github/workflows/probe.yml"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 kurzbefehl/probe.py
