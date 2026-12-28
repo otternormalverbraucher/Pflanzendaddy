@@ -76,7 +76,7 @@ function wann(tag, art) {
 const datum = (tag) => new Date(`${tag}T12:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
 
 const wannKlasse = (a) => (a.faellig < heute() ? 'spaet' : '');
-const karte = (a) => `<li data-karte="${a.p.id}"><a class="feld ${ton(a.p)}" href="#pflanze/${a.p.id}" tabindex="-1" aria-hidden="true">${bild(a.p)}</a><a class="wer" href="#pflanze/${a.p.id}"><b>${h(k.pflanzenname(a.p))}</b><span class="${wannKlasse(a)}">${a.faellig === heute() ? `Heute ${k.VERB[a.art]}` : wann(a.faellig, a.art)}</span>${a.p.ort ? `<small>${h(a.p.ort)}</small>` : ''}</a>${knopfFuer(a)}</li>`;
+const karte = (a) => `<li data-karte="${a.p.id}"><a class="feld ${ton(a.p)}" href="#pflanze/${a.p.id}" tabindex="-1" aria-hidden="true">${bild(a.p)}</a><a class="wer" href="#pflanze/${a.p.id}"><b>${h(k.pflanzenname(a.p))}</b><span class="${wannKlasse(a)}">${a.faellig === heute() ? `Heute ${k.VERB[a.art]}` : wann(a.faellig, a.art)}</span>${a.p.ort || a.p.platz ? `<small>${h([a.p.ort, a.p.platz].filter(Boolean).join(', '))}</small>` : ''}</a>${knopfFuer(a)}</li>`;
 
 const kopf = (titel, zurueck) => `${zurueck ? `<a class="zurueck" href="#${zurueck}">${ic('zurueck')}Zurück</a>` : ''}<h1>${h(titel)}</h1>`;
 const seite = (html) => `<div class="inhalt frei">${html}</div>`;
@@ -169,7 +169,7 @@ const ansichten = {
     const gift = (t, x) => `<div><small>${t}</small>${h(x)}</div>`;
     return `<div class="gross ${foto ? 'mitfoto' : ''} ${ton(p)}"><a class="rund" href="#pflanzen" aria-label="Zurück zu den Pflanzen">${ic('zurueck')}</a>
       ${foto ? `<img class="foto ${durstig(p) ? 'blass' : ''}" src="${h(foto)}" alt="Foto von ${h(k.pflanzenname(p))}">` : pflanzenbild(profil.gruppe, id, durstig(p))}<h1>${h(k.pflanzenname(p))}</h1></div>
-      <div class="inhalt"><p class="arten"><b>${h(p.deutsch)}</b>${p.art !== p.deutsch ? `<br><i>${h(p.art)}</i>` : ''}<br>${h(wo(p))}</p>
+      <div class="inhalt"><p class="arten"><b>${h(p.deutsch)}</b>${p.art !== p.deutsch ? `<br><i>${h(p.art)}</i>` : ''}<br><span id="wo">${h(wo(p))}</span></p>
       <ul class="stand">${k.alleAufgaben([p]).map((a) => `<li><div><b>${k.TITEL[a.art]}</b><span class="${wannKlasse(a)}">${wann(a.faellig, a.art)}</span>${a.art === 'giessen' ? balken(p) : ''}</div>${knopfFuer(a)}</li>`).join('')}</ul>
       <h2>So mag sie es</h2><ul class="kacheln">${tipp('sonne', 'Licht', g.licht)}${tipp('tropfen', 'Wasser', g.wasser + (p.standort === 'draussen' ? ' Hat es gründlich geregnet, einfach abhaken.' : ''))}${tipp('essen', 'Dünger', g.duenger)}${tipp('thermo', 'Temperatur', g.temperatur)}${tipp('topf', 'Substrat', k.substrat(p))}</ul>
       <p class="tipp">${profil.herkunft}. Richtwerte, die Erde fühlen ist immer besser.</p>
@@ -177,19 +177,19 @@ const ansichten = {
       <p class="tipp">Richtwerte, nicht mit einer Giftdatenbank abgeglichen. Halte Pflanzen im Zweifel von Kindern und Tieren fern. Im Notfall sofort den Giftnotruf, 112 oder die Tierarztpraxis anrufen.</p>
       <h2>Bearbeiten</h2><div class="stapel">
         <label class="feldname">Spitzname<input id="spitzname" data-id="${id}" value="${h(p.spitzname)}" placeholder="${h(p.deutsch)}" maxlength="60"></label>
-        ${zimmerfeld(p.ort, id)}${standortwahl(p.standort, id)}
+        ${ortsfelder(p)}${standortwahl(p.standort, id)}
         <button class="gefahr" data-tu="loeschen" data-id="${id}">Pflanze löschen</button></div>
       ${p.verlauf.length ? `<h2>Verlauf</h2><ul class="verlauf">${p.verlauf.slice(0, 10).map((v) => `<li><span>${k.TITEL[v.art]}</span><span>${datum(v.tag)}</span></li>`).join('')}</ul>` : ''}</div>`;
   },
 
   neu() {
-    neu ??= { foto: null, treffer: null, fehler: '', sucht: false, hand: false, wahl: null, spitzname: '', ort: '', standort: 'drinnen', gegossen: false };
+    neu ??= { foto: null, treffer: null, fehler: '', sucht: false, hand: false, wahl: null, spitzname: '', ort: '', platz: '', standort: 'drinnen', gegossen: false };
     const foto = neu.foto ? `<img class="neufoto" src="${neu.foto}" alt="Foto deiner Pflanze">` : '';
     if (neu.sucht) return seite(`<div class="mitte"><h1>Moment, Honey</h1>${wachszweig}<p role="status">Pflanze wird erkannt …</p></div>`);
     if (neu.wahl) return seite(`${kopf('Fast fertig', 'neu-abbrechen')}${foto || `<div class="neubild ton-0">${pflanzenbild(gruppe(neu.wahl))}</div>`}
       <p><b>${h(neu.wahl.deutsch)}</b>${neu.wahl.art !== neu.wahl.deutsch ? `<br><i>${h(neu.wahl.art)}</i>` : ''}</p>
       <div class="stapel"><label class="feldname">Spitzname (optional)<input id="neu-spitzname" value="${h(neu.spitzname)}" maxlength="60"></label>
-      ${zimmerfeld(neu.ort)}${standortwahl(neu.standort)}
+      ${ortsfelder(neu)}${standortwahl(neu.standort)}
       <label class="kasten">Heute schon gegossen<input type="checkbox" id="gegossen" ${neu.gegossen ? 'checked' : ''}></label>
       <button class="haupt" data-tu="anlegen">Yaaas, speichern!</button><button class="zweit" data-tu="andere">Andere Pflanze wählen</button></div>
       <p class="tipp">Die Termine richten sich automatisch nach Art, Standort und Jahreszeit.</p>`);
@@ -209,7 +209,7 @@ const ansichten = {
   urlaub() {
     const u = reise(), t = heute();
     return seite(`${kopf('Urlaub', 'heute')}<p>${daten.urlaub ? 'Urlaub ist eingeschaltet. Während du weg bist, pausieren alle Termine.' : 'Wann bist du weg? Du siehst sofort, wer ohne dich durchhält.'}</p>
-      <div class="reisedaten"><label class="feldname">Abreise<input type="date" id="reise-von" value="${u.von}" min="${u.von < t ? u.von : t}" ${['weg', 'zurueck'].includes(phase()) ? 'disabled' : ''}></label><label class="feldname">Rückkehr<input type="date" id="reise-bis" value="${u.bis}" min="${t}"></label></div>
+      <div class="paar"><label class="feldname">Abreise<input type="date" id="reise-von" value="${u.von}" min="${u.von < t ? u.von : t}" ${['weg', 'zurueck'].includes(phase()) ? 'disabled' : ''}></label><label class="feldname">Rückkehr<input type="date" id="reise-bis" value="${u.bis}" min="${t}"></label></div>
       <div id="reiseergebnis">${reiseergebnis()}</div>`);
   },
 
@@ -265,8 +265,10 @@ const ansichten = {
 };
 
 const obenknoepfe = () => `<div class="rechts"><a href="#urlaub" class="rund ${daten.urlaub ? 'an' : ''}" aria-label="Urlaub${daten.urlaub ? ', eingeschaltet' : ''}">${ic('koffer')}</a><a href="#einstellungen" class="rund" aria-label="Einstellungen">${ic('rad')}</a></div>`;
-/** Schon benutzte Zimmer werden vorgeschlagen, damit sie überall gleich heißen. */
-const zimmerfeld = (wert, id = '') => `<label class="feldname">Zimmer (optional)<input id="zimmer" data-id="${id}" list="zimmerliste" value="${h(wert)}" placeholder="Zum Beispiel Wohnzimmer" maxlength="60" autocomplete="off"></label><datalist id="zimmerliste">${[...new Set(daten.pflanzen.map((p) => p.ort).filter(Boolean))].sort().map((o) => `<option value="${h(o)}">`).join('')}</datalist>`;
+/** Zimmer und genauer Ort darin. Gespeichert als „ort“ (Zimmer) und „platz“ (Ort), damit ältere Einträge gültig bleiben.
+ * Schon benutzte Angaben werden vorgeschlagen, damit sie überall gleich heißen. */
+const ortsfeld = (id, feld, titel, beispiel, p) => `<label class="feldname">${titel}<input id="${id}" data-id="${p.id || ''}" list="${id}liste" value="${h(p[feld])}" placeholder="${beispiel}" maxlength="60" autocomplete="off"></label><datalist id="${id}liste">${[...new Set(daten.pflanzen.map((x) => x[feld]).filter(Boolean))].sort().map((o) => `<option value="${h(o)}">`).join('')}</datalist>`;
+const ortsfelder = (p) => `<div class="paar">${ortsfeld('zimmer', 'ort', 'Zimmer', 'Wohnzimmer', p)}${ortsfeld('platz', 'platz', 'Ort', 'Fensterbank', p)}</div>`;
 const standortwahl = (wert, id = '') => `<fieldset><legend>Standort</legend><div class="wahl">${['drinnen', 'draussen'].map((s) => `<label><input type="radio" name="standort" data-id="${id}" value="${s}" ${s === wert ? 'checked' : ''}><span>${s === 'drinnen' ? 'Drinnen' : 'Draußen'}</span></label>`).join('')}</div></fieldset>`;
 
 function vorschlaege(text) {
@@ -418,7 +420,7 @@ const tun = {
   async anlegen(_, knopf) {
     knopf.disabled = true;
     const { wahl } = neu, id = [...crypto.getRandomValues(new Uint8Array(5))].map((b) => b.toString(16).padStart(2, '0')).join('');
-    const p = { id, art: wahl.art, deutsch: wahl.deutsch, gattung: wahl.gattung, familie: wahl.familie, spitzname: neu.spitzname.trim(), ort: neu.ort.trim(), standort: neu.standort, vorschau: neu.vorschau || '' };
+    const p = { id, art: wahl.art, deutsch: wahl.deutsch, gattung: wahl.gattung, familie: wahl.familie, spitzname: neu.spitzname.trim(), ort: neu.ort.trim(), platz: neu.platz.trim(), standort: neu.standort, vorschau: neu.vorschau || '' };
     k.aufgabenAnlegen(p, heute(), neu.gegossen);
     daten.pflanzen.unshift(p);
     try { await schreiben({ daten, ...(neu.foto ? { [`foto-${id}`]: neu.foto } : {}) }); } catch (e) { daten.pflanzen.shift(); knopf.disabled = false; throw e; }
@@ -510,6 +512,7 @@ inhalt.addEventListener('input', (e) => {
   const { id, value } = e.target;
   if (id === 'neu-spitzname') neu.spitzname = value;
   if (id === 'zimmer' && !e.target.dataset.id) neu.ort = value;
+  if (id === 'platz' && !e.target.dataset.id) neu.platz = value;
   if (id === 'name') { neu.text = value; document.getElementById('vorschlaege').innerHTML = vorschlaege(value); }
 });
 inhalt.addEventListener('change', abgefangen(async (e) => {
@@ -522,7 +525,13 @@ inhalt.addEventListener('change', abgefangen(async (e) => {
   if (f.id === 'uhrzeit' && f.value) { daten.uhrzeit = f.value; await sichern(); }
   if (f.id === 'schluessel') { schluessel = f.value.trim(); await schreiben({ schluessel }); sagen('Schlüssel gespeichert.'); }
   if (f.id === 'spitzname') { pflanzeVon(f.dataset.id).spitzname = f.value.trim(); await sichern(); zeigen(); }
-  if (f.id === 'zimmer' && f.dataset.id) { pflanzeVon(f.dataset.id).ort = f.value.trim(); await sichern(); zeigen(); }
+  if ((f.id === 'zimmer' || f.id === 'platz') && f.dataset.id) {
+    // Nicht neu zeichnen, sonst verliert das eben angetippte Nachbarfeld die Tastatur.
+    const p = pflanzeVon(f.dataset.id);
+    p[f.id === 'zimmer' ? 'ort' : 'platz'] = f.value.trim();
+    document.getElementById('wo').textContent = wo(p);
+    await sichern();
+  }
   if (f.id === 'reise-von' || f.id === 'reise-bis') {
     // Neues Objekt: Eine schon verschickte Gießliste passt dann nicht mehr.
     const u = { von: document.getElementById('reise-von').value, bis: document.getElementById('reise-bis').value };

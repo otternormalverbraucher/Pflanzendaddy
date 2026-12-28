@@ -95,7 +95,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .cocktail{position:absolute;left:10px;bottom:8px;height:112px;z-index:1}
 .l-urlaub .daddy{--laub:#8ede7f}.l-urlaub .kopf{animation:wiegen 4.500s ease-in-out infinite}.l-urlaub .b1{animation:laub 3s ease-in-out infinite}.l-urlaub .g-froh>g{display:none}
 .zusammen .haupt{margin-top:2px}.reisezeile{display:flex;align-items:center;gap:12px;font-weight:600;text-decoration:none}
-.reisedaten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.reisedaten .feldname input{padding:10px 8px;font-size:16px}
+.paar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.paar .feldname input{padding:10px 8px;font-size:16px}
 .blaetter{display:grid;gap:14px;margin-top:20px}.blaetter img{display:block;width:100%;height:auto;border:2.5px solid var(--rand)}
 /* Pflanzen */
 .gitter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}

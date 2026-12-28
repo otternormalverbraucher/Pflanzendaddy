@@ -22,10 +22,10 @@ const server = http.createServer((q, r) => { let p = q.url.split('?')[0]; if (p 
   await s.dblclick('text=Alle 3 gießen'); await s.locator('.l-froh').waitFor(); let d = await db('lies'); assert.deepEqual(d.pflanzen.map((x) => x.verlauf.length), [1, 1, 1, 0, 0]); assert.equal(await s.locator('.zusammen').count(), 0);
   await s.click('text=Ups, zurück'); await s.locator('.l-bestimmt').waitFor(); d = await db('lies'); assert.deepEqual(d.pflanzen.map((x) => x.verlauf.length), [0, 0, 0, 0, 0]);
   // Zimmer: alte Pflanze ohne Angabe ergänzen, neue Pflanze
-  await s.goto(url + '#pflanze/ee'); await s.fill('#zimmer', 'Küche & Flur'); await s.locator('#zimmer').blur(); await text('Küche & Flur, drinnen'); await foto('zimmer');
+  await s.goto(url + '#pflanze/ee'); await s.fill('#zimmer', 'Küche & Flur'); await s.click('#platz'); await s.waitForTimeout(200); await s.keyboard.type('Regal <oben>'); await s.locator('#platz').blur(); await text('Küche & Flur, Regal <oben>, drinnen'); await s.waitForTimeout(150); await s.reload(); await text('Küche & Flur, Regal <oben>, drinnen'); assert.equal(await s.inputValue('#platz'), 'Regal <oben>'); await s.locator('.paar').scrollIntoViewIfNeeded(); assert.ok(await s.evaluate(() => { const [a, b] = document.querySelectorAll('.paar input'); return a.getBoundingClientRect().top === b.getBoundingClientRect().top; }), 'eine Zeile'); await foto('zimmer');
   assert.equal(await s.locator('#zimmerliste option').count(), 5);
-  await s.goto(url + '#neu'); await s.click('[data-tu=hand]'); await s.fill('#name', 'gumm'); await s.click('text=Gummibaum'); await s.fill('#zimmer', 'Diele'); await s.click('text=Draußen'); await foto('neu-zimmer'); await s.click('[data-tu=anlegen]'); await text('Diele, draußen');
-  d = await db('lies'); assert.equal(d.pflanzen[0].ort, 'Diele'); await setze({ pflanzen: d.pflanzen.slice(1) });
+  await s.goto(url + '#neu'); await s.click('[data-tu=hand]'); await s.fill('#name', 'gumm'); await s.click('text=Gummibaum'); await s.fill('#zimmer', 'Diele'); await s.fill('#platz', 'Kommode'); await s.click('text=Draußen'); await foto('neu-zimmer'); await s.click('[data-tu=anlegen]'); await text('Diele, Kommode, draußen');
+  d = await db('lies'); assert.equal(d.pflanzen[0].ort, 'Diele'); assert.equal(d.pflanzen[0].platz, 'Kommode'); await setze({ pflanzen: d.pflanzen.slice(1) });
   // Urlaub planen
   await s.click('[aria-label=Urlaub]'); await s.fill('#reise-von', plus(t, 2)); await s.fill('#reise-bis', plus(t, 1)); await text('Die Rückkehr muss nach der Abreise liegen');
   await s.fill('#reise-bis', plus(t, 27)); await text('Auf gar keinen Fall'); await foto('reise', true);

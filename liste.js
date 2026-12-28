@@ -8,8 +8,8 @@ const FETT = '"Courier Prime","Courier New",monospace', TEXT = '-apple-system,sy
 const alsDatum = (tag) => new Date(`${tag}T12:00`);
 const lang = (tag) => alsDatum(tag).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
 const kurz = (tag) => alsDatum(tag).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
-export const wo = (p) => [p.ort, p.standort === 'draussen' ? 'draußen' : 'drinnen'].filter(Boolean).join(', ');
-const nachZimmer = (a, b) => (a.ort || '\uffff').localeCompare(b.ort || '\uffff', 'de') || k.pflanzenname(a).localeCompare(k.pflanzenname(b), 'de');
+export const wo = (p) => [p.ort, p.platz, p.standort === 'draussen' ? 'draußen' : 'drinnen'].filter(Boolean).join(', ');
+const nachZimmer = (a, b) => (a.ort || '\uffff').localeCompare(b.ort || '\uffff', 'de') || (a.platz || '').localeCompare(b.platz || '', 'de') || k.pflanzenname(a).localeCompare(k.pflanzenname(b), 'de');
 
 /** Aufeinanderfolgende Tage mit denselben Pflanzen werden ein Block, sonst wird die Liste im Sommer endlos. */
 export function bloecke(plan) {
