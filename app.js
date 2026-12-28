@@ -338,7 +338,7 @@ const ansichten = {
       ${mitteilungAn() ? '<button class="zweit abstand" data-tu="ausschalten">Mitteilungen ausschalten</button>' : ''}`);
   },
 
-  /** Der Kurzbefehl wird von Hand gebaut: Eine fertige Datei müsste ein Mac signieren. */
+  /** Der Kurzbefehl wird von Hand gebaut: Eine fertige Datei müsste ein Mac mit iCloud-Anmeldung signieren, GitHubs Macs können das nicht. */
   kurzbefehl() {
     const kopie = (text, name) => `<button class="zweit" data-tu="kopieren" data-text="${h(text)}">${name} kopieren</button>`, schritt = (titel, text, mehr = '') => `<li><b>${titel}</b><span>${text}</span>${mehr}</li>`;
     return seite(`${kopf('Einmal einrichten', 'mitteilungen')}<p>Du baust in Apples App „Kurzbefehle“ einen kleinen Helfer, der deine Termine in „Erinnerungen“ einträgt. Das dauert etwa zehn Minuten und ist nur einmal nötig.</p>
