@@ -145,6 +145,57 @@ export function laune(pflanzen, heute) {
   return n > 1 && n * 2 >= pflanzen.length ? 'nervoes' : 'bestimmt';
 }
 
+// ---------- Zusammen gießen ----------
+/** Morgen Fälliges schadet heute keiner Pflanze. Übermorgen zählt nur bei Abständen ab zehn Tagen. */
+const bald = (tage, abstand) => tage <= 1 || (tage === 2 && abstand >= 10);
+const nachGiessen = (p, tag) => naechsterTermin('giessen', tag, profil(p.art, p.gattung, p.familie).gruppe, p.standort);
+/** Pflanzen, die sich heute gleich mitgießen lassen. Nur wenn ohnehin eine dran ist. */
+export function mitgiessen(pflanzen, heute) {
+  if (!dran(pflanzen, heute, 'giessen').length) return [];
+  return pflanzen.filter((p) => {
+    const a = p.aufgaben.giessen, tage = abstandTage(heute, a.faellig);
+    return tage > 0 && a.zuletzt !== heute && bald(tage, a.zuletzt ? abstandTage(a.zuletzt, a.faellig) : abstandTage(heute, nachGiessen(p, heute)));
+  });
+}
+
+// ---------- Urlaub ----------
+/** So weit darf der Gießtermin überschritten werden, als Anteil des Abstands. Geschätzt und bewusst vorsichtig. */
+const PUFFER = { kaktus: 1, sukkulente: 1, trocken: 1, tropisch: 0.5, palme: 0.5, orchidee: 0.5, bromelie: 0.5, zwiebel: 0.5, kraeuterMediterran: 0.5, gehoelz: 0.5, staude: 0.5 };
+const spaeter = (a, b) => (a > b ? a : b);
+/** locker: übersteht die Reise ohne Zutun. knapp: nur, wenn am Abreisetag gegossen wird. hilfe: jemand muss gießen. */
+export function reisecheck(p, von, bis, heute) {
+  const { gruppe, stufe } = profil(p.art, p.gattung, p.familie), frisch = nachGiessen(p, von);
+  // Bis zur Abreise wird normal weitergegossen.
+  let naechster = spaeter(p.aufgaben.giessen.faellig, heute < von ? heute : von);
+  while (naechster <= von) naechster = nachGiessen(p, naechster);
+  const puffer = ['familie', 'allgemein'].includes(stufe) ? 0 : Math.floor(abstandTage(von, frisch) * (PUFFER[gruppe] ?? 0.25));
+  const ohne = plus(naechster, puffer), mit = plus(spaeter(frisch, naechster), puffer);
+  const status = bis <= ohne ? 'locker' : bis <= mit ? 'knapp' : 'hilfe';
+  return { p, status, haelt: status === 'locker' ? ohne : mit };
+}
+/** Gießtage für die Urlaubshilfe, zusammengelegt wie bei „Mitgießen“. Am Abreisetag wurde gegossen, am Rückkehrtag gießt man selbst. */
+export function giessplan(pflanzen, von, bis) {
+  const offen = pflanzen.map((p) => ({ p, zuletzt: von, naechster: nachGiessen(p, von) })), plan = [];
+  for (;;) {
+    const tag = offen.map((o) => o.naechster).sort()[0];
+    if (!tag || tag >= bis) return plan;
+    const jetzt = offen.filter((o) => o.naechster < bis && bald(abstandTage(tag, o.naechster), abstandTage(o.zuletzt, o.naechster)));
+    plan.push({ tag, ids: jetzt.map((o) => o.p.id) });
+    for (const o of jetzt) { o.zuletzt = tag; o.naechster = nachGiessen(o.p, tag); }
+  }
+}
+/** Was am Abreisetag zusätzlich gegossen werden sollte. */
+export const vorReise = (pflanzen, u, heute) => pflanzen.filter((p) => p.aufgaben.giessen.faellig > u.von && p.aufgaben.giessen.zuletzt !== u.von && reisecheck(p, u.von, u.bis, heute).status !== 'locker');
+/** null, geplant, abreise, weg oder zurueck */
+export function reisephase(u, heute) {
+  if (!u) return null;
+  return heute < u.von ? 'geplant' : heute === u.von ? 'abreise' : heute < u.bis ? 'weg' : 'zurueck';
+}
+/** Trägt nach, was die Urlaubshilfe laut Plan gegossen hat. */
+export function hilfeEintragen(pflanzen, plan, heute) {
+  for (const { tag, ids } of plan) if (tag <= heute) for (const p of pflanzen) if (ids.includes(p.id) && (p.aufgaben.giessen.zuletzt || '') < tag) erledigen(p, 'giessen', tag);
+}
+
 /** Wasserstand in Prozent: voll nach dem Gießen, fast leer am Termin. */
 export function pegel(p, heute) {
   const a = p.aufgaben.giessen, rest = abstandTage(heute, a.faellig);
@@ -158,19 +209,27 @@ export function pegel(p, heute) {
 export const MARKE = '🪴';
 export const KOPF = 'pflanzendaddy';
 
-/** Eine Zeile je Termin: Titel|Zeitpunkt|Kennung. Überfälliges wird zur nächsten passenden Uhrzeit gemeldet. */
-export function sendetext(pflanzen, uhrzeit, jetzt) {
+/** Eine Zeile je Termin: Titel|Zeitpunkt|Kennung. Überfälliges wird zur nächsten passenden Uhrzeit gemeldet.
+ * Im Urlaub bleibt es still: Termine rücken auf den Tag der Rückkehr oder, wo nötig, auf den Abreisetag vor. */
+export function sendetext(pflanzen, uhrzeit, jetzt, urlaub) {
   const heute = tagVon(jetzt);
   const frueh = `${zwei(jetzt.getHours())}:${zwei(jetzt.getMinutes())}` < uhrzeit ? heute : plus(heute, 1);
+  const vorher = urlaub && frueh <= urlaub.von ? vorReise(pflanzen, urlaub, heute) : [];
+  const wann = (a) => {
+    const tag = spaeter(a.faellig, frueh);
+    if (!urlaub || tag <= urlaub.von) return tag;
+    if (a.art === 'giessen' && vorher.includes(a.p)) return urlaub.von;
+    return spaeter(tag, urlaub.bis);
+  };
   return alleAufgaben(pflanzen).map((a) => {
     const name = pflanzenname(a.p).replace(/[|\r\n]+/g, ' ').trim();
-    return `${MARKE} ${name} ${VERB[a.art]}|${a.faellig > frueh ? a.faellig : frueh} ${uhrzeit}|pd-${a.p.id}-${a.art}-${a.runde}`;
+    return `${MARKE} ${name} ${VERB[a.art]}|${wann(a)} ${uhrzeit}|pd-${a.p.id}-${a.art}-${a.runde}`;
   }).join('\n');
 }
 
 /** Merkmal des gesendeten Stands. Ändert es sich, sind die Erinnerungen nicht mehr aktuell. */
-export const stand = (pflanzen, uhrzeit) =>
-  uhrzeit + alleAufgaben(pflanzen).map((a) => `${a.p.id}${pflanzenname(a.p)}${a.art}${a.runde}${a.faellig}`).join();
+export const stand = (pflanzen, uhrzeit, urlaub) =>
+  uhrzeit + (urlaub ? `${urlaub.von}${urlaub.bis}` : '') + alleAufgaben(pflanzen).map((a) => `${a.p.id}${pflanzenname(a.p)}${a.art}${a.runde}${a.faellig}`).join();
 
 /** Liest abgehakte Kennungen samt Datum. null = der Text stammt nicht vom Kurzbefehl. */
 export function hakenLesen(text) {

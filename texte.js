@@ -5,6 +5,10 @@ export const GEGOSSEN = [
   (n) => `Werk! ${n} hatte ihren Drink`,
   (n) => `Hydration check: ${n} serviert wieder`,
 ];
+export const ALLE_GEGOSSEN = [
+  (n) => `Yaaas! ${n} Divas auf einmal hydrated`,
+  (n) => `Eine Runde für alle: ${n} Divas versorgt`,
+];
 export const GEDUENGT = [
   (n) => `${n} ist bereit für ihren Glow-up`,
   (n) => `Dinner is served, ${n}`,
@@ -29,6 +33,12 @@ export function blase(laune, durstig, hungrig, tag, thema) {
   if (laune === 'panisch') return [durstig === 1 ? 'Hilfe! Deine Diva ist thirsty' : 'Hilfe! Alle sind thirsty', 'Das ist keine Übung!'];
   if (laune === 'nervoes') return [`${divas(durstig)} thirsty`, 'Ähm, Honey? Wo ist die Gießkanne?'];
   return durstig ? [`${divas(durstig)} thirsty`, 'Das regeln wir. Sofort.'] : [`${divas(hungrig)} hungry`, 'Dinner is calling.'];
+}
+
+/** Daddy im Urlaub. zurueck = der Rückkehrtag ist da. */
+export function urlaubsblase(zurueck, bis, thema) {
+  if (zurueck) return thema === 'brat' ? ['zurück aus dem club', 'wer lebt noch?'] : ['Welcome back, Honey!', 'Schauen wir nach den Divas.'];
+  return thema === 'brat' ? ['daddy ist offline', `bis ${bis}.`] : ['Daddy macht Urlaub', `Bis ${bis} wird nur gechillt.`];
 }
 
 let letzter;

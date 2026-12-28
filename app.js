@@ -1,8 +1,9 @@
 import * as k from './kern.js';
 import { GRUPPEN } from './arten.js';
-import { GEGOSSEN, GEDUENGT, blase, spruch } from './texte.js';
+import { ALLE_GEGOSSEN, GEGOSSEN, GEDUENGT, blase, spruch, urlaubsblase } from './texte.js';
 import { THEMEN, gueltig, themaAnwenden } from './themen.js';
-import { daddy, farbe, ic, party, pflanzenbild, rahmenbild, regen, RUHE, strobo, stroboAus, wachszweig } from './zeichnung.js';
+import { alsPdf, seiten, wo } from './liste.js';
+import { cocktail, daddy, farbe, ic, party, pflanzenbild, rahmenbild, regen, RUHE, strobo, stroboAus, wachszweig } from './zeichnung.js';
 import { lesen, schreiben } from './speicher.js';
 
 // Datenbank, Sicherungskennung und Kopfzeile heißen intern weiter „pflanzendaddy“, damit keine Daten verloren gehen.
@@ -14,20 +15,24 @@ const leiste = document.getElementById('leiste');
 const meldung = document.getElementById('meldung');
 const installiert = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
-/** daten: pflanzen, uhrzeit, gesendet (Stand der Erinnerungen), kurzbefehl (eingerichtet?), thema, strobo (an?), gefeiert (Tag). Fotos liegen einzeln. */
+/** daten: pflanzen, uhrzeit, gesendet (Stand der Erinnerungen), kurzbefehl (eingerichtet?), thema, strobo (an?), gefeiert (Tag), urlaub (von, bis, plan der verschickten Gießliste). Fotos liegen einzeln. */
 let daten;
 let schluessel = '';
 let neu = null; // laufende Eingabe einer neuen Pflanze
 let wartetAufRueckkehr = false;
 let meldungsuhr, zeichenuhr;
 let neueId = ''; // wächst einmal ins Bild
+let entwurf = null; // Reisedaten, bevor der Urlaub eingeschaltet ist
+let gezeichnet = null; // zuletzt gezeichnete Gießliste
 let geht = null; // eben gelöscht, verlässt gerade den Laufsteg
 
 const heute = () => k.tagVon(new Date());
 const h = (s) => String(s ?? '').replace(/[&<>"']/g, (z) => `&#${z.charCodeAt(0)};`);
 const sichern = () => schreiben({ daten });
 const pflanzeVon = (id) => daten.pflanzen.find((p) => p.id === id);
-const aktuell = () => daten.gesendet === k.stand(daten.pflanzen, daten.uhrzeit);
+const merkmal = () => k.stand(daten.pflanzen, daten.uhrzeit, daten.urlaub);
+const aktuell = () => daten.gesendet === merkmal();
+const phase = () => k.reisephase(daten.urlaub, heute());
 
 function sagen(text, knopf, tu) {
   clearTimeout(meldungsuhr);
@@ -71,7 +76,7 @@ function wann(tag, art) {
 const datum = (tag) => new Date(`${tag}T12:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
 
 const wannKlasse = (a) => (a.faellig < heute() ? 'spaet' : '');
-const karte = (a) => `<li data-karte="${a.p.id}"><a class="feld ${ton(a.p)}" href="#pflanze/${a.p.id}" tabindex="-1" aria-hidden="true">${bild(a.p)}</a><a class="wer" href="#pflanze/${a.p.id}"><b>${h(k.pflanzenname(a.p))}</b><span class="${wannKlasse(a)}">${a.faellig === heute() ? `Heute ${k.VERB[a.art]}` : wann(a.faellig, a.art)}</span></a>${knopfFuer(a)}</li>`;
+const karte = (a) => `<li data-karte="${a.p.id}"><a class="feld ${ton(a.p)}" href="#pflanze/${a.p.id}" tabindex="-1" aria-hidden="true">${bild(a.p)}</a><a class="wer" href="#pflanze/${a.p.id}"><b>${h(k.pflanzenname(a.p))}</b><span class="${wannKlasse(a)}">${a.faellig === heute() ? `Heute ${k.VERB[a.art]}` : wann(a.faellig, a.art)}</span>${a.p.ort ? `<small>${h(a.p.ort)}</small>` : ''}</a>${knopfFuer(a)}</li>`;
 
 const kopf = (titel, zurueck) => `${zurueck ? `<a class="zurueck" href="#${zurueck}">${ic('zurueck')}Zurück</a>` : ''}<h1>${h(titel)}</h1>`;
 const seite = (html) => `<div class="inhalt frei">${html}</div>`;
@@ -84,19 +89,66 @@ function abgleichKasten() {
   return '';
 }
 
+const aufzaehlen = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} und ${l.at(-1)}` : l[0]);
+const allesKnopf = (p) => (p.length > 1 ? `<div class="stapel"><button class="haupt" data-tu="alleGiessen" data-ids="${p.map((x) => x.id)}">${ic('tropfen')}Alle ${p.length} gießen</button></div>` : '');
+/** Vorschlag, mehrere Pflanzen auf einmal zu gießen: am Abreisetag alles Nötige, sonst was ohnehin gleich dran wäre. */
+function zusammenKasten() {
+  const t = heute(), dran = k.dran(daten.pflanzen, t, 'giessen');
+  if (phase() === 'abreise') {
+    const extra = k.vorReise(daten.pflanzen, daten.urlaub, t), alle = [...dran, ...extra];
+    if (!alle.length) return '<div class="hinweis zusammen"><p><strong>Heute geht’s los!</strong></p><p>Alle sind bereit. Ab morgen macht Daddy Urlaub.</p></div>';
+    return `<div class="hinweis zusammen"><p><strong>Heute geht’s los!</strong></p><p>Gieß vor der Abreise noch ${h(aufzaehlen(alle.map(k.pflanzenname)))}.</p>${allesKnopf(alle)}</div>`;
+  }
+  const mit = k.mitgiessen(daten.pflanzen, t);
+  if (!mit.length) return '';
+  const an = (tag, wort) => { const n = mit.filter((p) => p.aufgaben.giessen.faellig === tag).map(k.pflanzenname); return n.length ? `${aufzaehlen(n)} ${n.length > 1 ? 'sind' : 'ist'} ${wort} dran` : ''; };
+  return `<div class="hinweis zusammen"><p><strong>Gleich mitgießen?</strong></p><p>${h([an(k.plus(t, 1), 'morgen'), an(k.plus(t, 2), 'übermorgen')].filter(Boolean).join(', '))}. Dann hast du alles in einem Rutsch.</p>${allesKnopf([...dran, ...mit])}</div>`;
+}
+
+// ---------- Urlaub ----------
+const reise = () => daten.urlaub || (entwurf ??= { von: k.plus(heute(), 1), bis: k.plus(heute(), 15) });
+const reiseOk = (u) => u.von && u.bis && u.bis > u.von && k.abstandTage(u.von, u.bis) <= 180;
+const pruefen = (u) => daten.pflanzen.map((p) => k.reisecheck(p, u.von, u.bis, heute()));
+const plan = (u) => k.giessplan(pruefen(u).filter((c) => c.status !== 'locker').map((c) => c.p), u.von, u.bis);
+const STUFEN = [
+  ['hilfe', 'Auf gar keinen Fall', () => 'Die halten nicht durch. Hier muss jemand gießen.', 'spaet'],
+  ['knapp', 'Wird knapp', (u) => `Schaffen es wahrscheinlich, wenn du sie am ${datum(u.von)} noch gießt.`, ''],
+  ['locker', 'Überlebt ohne dich', () => 'Kommen ohne Gießen durch. Vor der Reise reichen die normalen Termine.', ''],
+];
+function reiseergebnis() {
+  const u = reise();
+  if (!u.von || !u.bis) return '<p class="tipp">Gib Abreise und Rückkehr ein.</p>';
+  if (u.bis <= u.von) return '<div class="hinweis warnung"><p>Die Rückkehr muss nach der Abreise liegen.</p></div>';
+  if (!reiseOk(u)) return '<div class="hinweis warnung"><p>Länger als 180 Tage kann die App nicht sinnvoll schätzen.</p></div>';
+  if (!daten.pflanzen.length) return '<p class="tipp">Füge zuerst deine Pflanzen hinzu.</p>';
+  const alle = pruefen(u), helfen = alle.some((c) => c.status !== 'locker');
+  return `${STUFEN.map(([s, titel, satz, klasse]) => { const l = alle.filter((c) => c.status === s); return l.length ? `<h2>${titel}</h2><p>${satz(u)}</p><ul class="durst reise-${s}">${l.map((c) => `<li><span class="feld ${ton(c.p)}">${bild(c.p)}</span><a class="wer" href="#pflanze/${c.p.id}"><b>${h(k.pflanzenname(c.p))}</b><span class="${klasse}">Hält bis etwa ${datum(c.haelt)}</span><small>${h(wo(c.p))}</small></a></li>`).join('')}</ul>` : ''; }).join('')}
+    <p class="tipp">Geschätzt nach Art, Jahreszeit und Standort. Topfgröße, Heizung und Hitze kennt die App nicht. Im Zweifel lieber jemanden bitten.</p>
+    <div class="stapel">${daten.urlaub ? '' : '<button class="haupt" data-tu="urlaubAn">Urlaub einschalten</button>'}${helfen ? '<a class="zweit" href="#giessliste">Gießliste für deine Hilfe</a>' : ''}${daten.urlaub ? `<button class="zweit" data-tu="urlaubAus">${['geplant', 'abreise'].includes(phase()) ? 'Urlaub absagen' : 'Ich bin wieder da'}</button>` : ''}</div>`;
+}
+
 const willkommen = `<section class="held l-froh willkommen"><b class="marke">plant daddy</b>${daddy()}</section>`;
 
 // ---------- Ansichten ----------
 const ansichten = {
   heute() {
+    const ferien = phase();
+    if (ferien === 'weg' || ferien === 'zurueck') {
+      const u = daten.urlaub, zurueck = ferien === 'zurueck', [titel, satz] = urlaubsblase(zurueck, datum(u.bis), daten.thema);
+      const plante = u.plan?.some((b) => b.tag <= heute());
+      return `<section class="held l-urlaub"><div class="oben"><b class="marke">plant daddy</b>${obenknoepfe()}</div>
+        <div class="szene"><div class="blase"><h1>${titel}</h1><p>${satz}</p></div>${cocktail}${daddy()}</div></section>
+        <div class="inhalt">${abgleichKasten()}<div class="hinweis">${zurueck ? `<p><strong>${plante ? 'Hat deine Hilfe gegossen?' : 'Schön, dass du wieder da bist'}</strong></p><p>Fühl bei allen Pflanzen einmal die Erde. Danach gelten wieder die normalen Termine.</p>` : `<p><strong>Alle Termine pausieren</strong></p><p>Am ${datum(u.bis)} geht es weiter. Bis dahin erinnert dich hier nichts.</p>`}
+        <div class="stapel">${plante ? '<button class="haupt" data-tu="hilfeWar">Ja, nach der Gießliste</button>' : ''}<button class="${zurueck && !plante ? 'haupt' : 'zweit'}" data-tu="urlaubAus">${plante ? 'Nein, niemand hat gegossen' : zurueck ? 'Alles klar' : 'Ich bin schon wieder da'}</button>${zurueck ? '' : '<a class="zweit" href="#urlaub">Urlaub ansehen</a>'}</div></div></div>`;
+    }
     const alle = k.alleAufgaben(daten.pflanzen), t = heute(), l = k.laune(daten.pflanzen, t);
     const durst = alle.filter((a) => a.faellig <= t && a.art === 'giessen'), hunger = alle.filter((a) => a.faellig <= t && a.art === 'duengen');
     const spaeter = alle.filter((a) => a.faellig > t).slice(0, 12);
     const [titel, satz] = alle.length ? blase(l, durst.length, hunger.length, t, daten.thema) : ['Hey, Daddy!', 'Hier stehen bald deine Aufgaben.'];
     const liste = (name, a) => (a.length ? `<h2>${name}</h2><ul class="durst">${a.map(karte).join('')}</ul>` : '');
-    return `<section class="held l-${l}"><div class="oben"><b class="marke">plant daddy</b><a href="#einstellungen" class="rund" aria-label="Einstellungen">${ic('rad')}</a></div>
+    return `<section class="held l-${l}"><div class="oben"><b class="marke">plant daddy</b>${obenknoepfe()}</div>
       <div class="szene"><div class="blase"><h1>${titel}</h1><p>${satz}</p></div>${daddy()}</div></section>
-      <div class="inhalt">${abgleichKasten()}${alle.length ? '' : '<a class="haupt" href="#neu">Pflanze hinzufügen</a>'}${liste('Thirsty', durst)}${liste('Hungry', hunger)}
+      <div class="inhalt">${abgleichKasten()}${alle.length ? '' : '<a class="haupt" href="#neu">Pflanze hinzufügen</a>'}${zusammenKasten()}${ferien === 'geplant' ? `<a class="hinweis reisezeile" href="#urlaub">${ic('koffer')}<span>Urlaub ab ${datum(daten.urlaub.von)}</span></a>` : ''}${liste('Thirsty', durst)}${liste('Hungry', hunger)}
       ${spaeter.length ? `<h2>Demnächst</h2><ul class="bald">${spaeter.map((a) => `<li data-karte="${a.p.id}"><a href="#pflanze/${a.p.id}"><b>${h(k.pflanzenname(a.p))}</b><span>${k.TITEL[a.art]}: ${wann(a.faellig, a.art)}</span></a>${knopfFuer(a)}</li>`).join('')}</ul>` : ''}</div>`;
   },
 
@@ -104,7 +156,7 @@ const ansichten = {
     const p = [...daten.pflanzen];
     if (geht) p.splice(geht.platz, 0, geht.p);
     return seite(`<h1>Deine Divas</h1>${p.length ? '' : '<p>Noch keine Pflanzen. Fotografiere deine erste, um Pflegetipps und Termine zu bekommen.</p>'}
-      <ul class="gitter">${p.map((x) => `<li class="${x.id === neueId ? 'waechst' : ''} ${x === geht?.p ? 'sashay' : ''}"><a class="${ton(x)}" href="#pflanze/${x.id}"><span class="buehne">${bild(x)}</span><b>${h(k.pflanzenname(x))}</b><span>${h(x.deutsch)}, ${ort(x.standort)}</span>${balken(x)}<small>${durstig(x) ? 'Thirsty' : `Gießen: ${wann(x.aufgaben.giessen.faellig)}`}</small></a></li>`).join('')}
+      <ul class="gitter">${p.map((x) => `<li class="${x.id === neueId ? 'waechst' : ''} ${x === geht?.p ? 'sashay' : ''}"><a class="${ton(x)}" href="#pflanze/${x.id}"><span class="buehne">${bild(x)}</span><b>${h(k.pflanzenname(x))}</b><span>${h(x.deutsch)}, ${h(wo(x))}</span>${balken(x)}<small>${durstig(x) ? 'Thirsty' : `Gießen: ${wann(x.aufgaben.giessen.faellig)}`}</small></a></li>`).join('')}
       <li><a href="#neu" class="dazu">${ic('plus')}<span>Neue Diva</span></a></li></ul>`);
   },
 
@@ -117,7 +169,7 @@ const ansichten = {
     const gift = (t, x) => `<div><small>${t}</small>${h(x)}</div>`;
     return `<div class="gross ${foto ? 'mitfoto' : ''} ${ton(p)}"><a class="rund" href="#pflanzen" aria-label="Zurück zu den Pflanzen">${ic('zurueck')}</a>
       ${foto ? `<img class="foto ${durstig(p) ? 'blass' : ''}" src="${h(foto)}" alt="Foto von ${h(k.pflanzenname(p))}">` : pflanzenbild(profil.gruppe, id, durstig(p))}<h1>${h(k.pflanzenname(p))}</h1></div>
-      <div class="inhalt"><p class="arten"><b>${h(p.deutsch)}</b>${p.art !== p.deutsch ? `<br><i>${h(p.art)}</i>` : ''}</p>
+      <div class="inhalt"><p class="arten"><b>${h(p.deutsch)}</b>${p.art !== p.deutsch ? `<br><i>${h(p.art)}</i>` : ''}<br>${h(wo(p))}</p>
       <ul class="stand">${k.alleAufgaben([p]).map((a) => `<li><div><b>${k.TITEL[a.art]}</b><span class="${wannKlasse(a)}">${wann(a.faellig, a.art)}</span>${a.art === 'giessen' ? balken(p) : ''}</div>${knopfFuer(a)}</li>`).join('')}</ul>
       <h2>So mag sie es</h2><ul class="kacheln">${tipp('sonne', 'Licht', g.licht)}${tipp('tropfen', 'Wasser', g.wasser + (p.standort === 'draussen' ? ' Hat es gründlich geregnet, einfach abhaken.' : ''))}${tipp('essen', 'Dünger', g.duenger)}${tipp('thermo', 'Temperatur', g.temperatur)}</ul>
       <p class="tipp">${profil.herkunft}. Richtwerte, die Erde fühlen ist immer besser.</p>
@@ -125,19 +177,19 @@ const ansichten = {
       <p class="tipp">Richtwerte, nicht mit einer Giftdatenbank abgeglichen. Halte Pflanzen im Zweifel von Kindern und Tieren fern. Im Notfall sofort den Giftnotruf, 112 oder die Tierarztpraxis anrufen.</p>
       <h2>Bearbeiten</h2><div class="stapel">
         <label class="feldname">Spitzname<input id="spitzname" data-id="${id}" value="${h(p.spitzname)}" placeholder="${h(p.deutsch)}" maxlength="60"></label>
-        ${standortwahl(p.standort, id)}
+        ${zimmerfeld(p.ort, id)}${standortwahl(p.standort, id)}
         <button class="gefahr" data-tu="loeschen" data-id="${id}">Pflanze löschen</button></div>
       ${p.verlauf.length ? `<h2>Verlauf</h2><ul class="verlauf">${p.verlauf.slice(0, 10).map((v) => `<li><span>${k.TITEL[v.art]}</span><span>${datum(v.tag)}</span></li>`).join('')}</ul>` : ''}</div>`;
   },
 
   neu() {
-    neu ??= { foto: null, treffer: null, fehler: '', sucht: false, hand: false, wahl: null, spitzname: '', standort: 'drinnen', gegossen: false };
+    neu ??= { foto: null, treffer: null, fehler: '', sucht: false, hand: false, wahl: null, spitzname: '', ort: '', standort: 'drinnen', gegossen: false };
     const foto = neu.foto ? `<img class="neufoto" src="${neu.foto}" alt="Foto deiner Pflanze">` : '';
     if (neu.sucht) return seite(`<div class="mitte"><h1>Moment, Honey</h1>${wachszweig}<p role="status">Pflanze wird erkannt …</p></div>`);
     if (neu.wahl) return seite(`${kopf('Fast fertig', 'neu-abbrechen')}${foto || `<div class="neubild ton-0">${pflanzenbild(gruppe(neu.wahl))}</div>`}
       <p><b>${h(neu.wahl.deutsch)}</b>${neu.wahl.art !== neu.wahl.deutsch ? `<br><i>${h(neu.wahl.art)}</i>` : ''}</p>
       <div class="stapel"><label class="feldname">Spitzname (optional)<input id="neu-spitzname" value="${h(neu.spitzname)}" maxlength="60"></label>
-      ${standortwahl(neu.standort)}
+      ${zimmerfeld(neu.ort)}${standortwahl(neu.standort)}
       <label class="kasten">Heute schon gegossen<input type="checkbox" id="gegossen" ${neu.gegossen ? 'checked' : ''}></label>
       <button class="haupt" data-tu="anlegen">Yaaas, speichern!</button><button class="zweit" data-tu="andere">Andere Pflanze wählen</button></div>
       <p class="tipp">Die Termine richten sich automatisch nach Art, Standort und Jahreszeit.</p>`);
@@ -153,6 +205,27 @@ const ansichten = {
   },
 
   'neu-abbrechen'() { neu = null; location.replace('#pflanzen'); return ''; },
+
+  urlaub() {
+    const u = reise(), t = heute();
+    return seite(`${kopf('Urlaub', 'heute')}<p>${daten.urlaub ? 'Urlaub ist eingeschaltet. Während du weg bist, pausieren alle Termine.' : 'Wann bist du weg? Du siehst sofort, wer ohne dich durchhält.'}</p>
+      <div class="reisedaten"><label class="feldname">Abreise<input type="date" id="reise-von" value="${u.von}" min="${u.von < t ? u.von : t}" ${['weg', 'zurueck'].includes(phase()) ? 'disabled' : ''}></label><label class="feldname">Rückkehr<input type="date" id="reise-bis" value="${u.bis}" min="${t}"></label></div>
+      <div id="reiseergebnis">${reiseergebnis()}</div>`);
+  },
+
+  async giessliste() {
+    const u = reise(), p = reiseOk(u) ? plan(u) : [];
+    if (!p.length) return seite(`${kopf('Gießliste', 'urlaub')}<p>Für diese Reise muss niemand gießen.</p>`);
+    const jpegs = await seiten(daten.pflanzen, u, p);
+    // Fertig vorbereitet, denn das iPhone öffnet „Teilen“ nur unmittelbar nach dem Tippen.
+    gezeichnet?.adressen.forEach((a) => URL.revokeObjectURL(a));
+    gezeichnet = { u, plan: p, adressen: jpegs.map((j) => URL.createObjectURL(j)),
+      bilder: jpegs.map((j, i) => new File([j], `Giessliste-${i + 1}.jpg`, { type: 'image/jpeg' })), pdf: [new File([await alsPdf(jpegs)], 'Giessliste.pdf', { type: 'application/pdf' })] };
+    return seite(`${kopf('Gießliste', 'urlaub')}<p>Für deine Urlaubshilfe: wann, wer und in welchem Zimmer.</p>
+      <div class="stapel"><button class="haupt" data-tu="listeTeilen" data-form="bilder">Per WhatsApp schicken</button><button class="zweit" data-tu="listeTeilen" data-form="pdf">Als PDF teilen</button></div>
+      <p class="tipp">Es öffnet sich „Teilen“. Für WhatsApp wählst du dort WhatsApp und die Person aus. Ändern sich deine Pflanzen oder Reisedaten, schick die Liste neu.</p>
+      <div class="blaetter">${gezeichnet.adressen.map((a, i) => `<img src="${a}" width="1240" height="1754" alt="Gießliste, Seite ${i + 1} von ${jpegs.length}">`).join('')}</div>`);
+  },
 
   einstellungen() {
     return seite(`${kopf('Einstellungen', 'heute')}
@@ -191,7 +264,9 @@ const ansichten = {
   },
 };
 
-const ort = (s) => (s === 'draussen' ? 'draußen' : 'drinnen');
+const obenknoepfe = () => `<div class="rechts"><a href="#urlaub" class="rund ${daten.urlaub ? 'an' : ''}" aria-label="Urlaub${daten.urlaub ? ', eingeschaltet' : ''}">${ic('koffer')}</a><a href="#einstellungen" class="rund" aria-label="Einstellungen">${ic('rad')}</a></div>`;
+/** Schon benutzte Zimmer werden vorgeschlagen, damit sie überall gleich heißen. */
+const zimmerfeld = (wert, id = '') => `<label class="feldname">Zimmer (optional)<input id="zimmer" data-id="${id}" list="zimmerliste" value="${h(wert)}" placeholder="Zum Beispiel Wohnzimmer" maxlength="60" autocomplete="off"></label><datalist id="zimmerliste">${[...new Set(daten.pflanzen.map((p) => p.ort).filter(Boolean))].sort().map((o) => `<option value="${h(o)}">`).join('')}</datalist>`;
 const standortwahl = (wert, id = '') => `<fieldset><legend>Standort</legend><div class="wahl">${['drinnen', 'draussen'].map((s) => `<label><input type="radio" name="standort" data-id="${id}" value="${s}" ${s === wert ? 'checked' : ''}><span>${s === 'drinnen' ? 'Drinnen' : 'Draußen'}</span></label>`).join('')}</div></fieldset>`;
 
 function vorschlaege(text) {
@@ -290,27 +365,51 @@ async function erkennen(jpeg) {
 }
 
 // ---------- Handlungen ----------
+/** Hakt eine oder mehrere Pflanzen auf einmal ab, mit gemeinsamem Rückgängig. */
+async function abhaken(pflanzen, art) {
+  const knoepfe = pflanzen.map((p) => inhalt.querySelector(`.giess[data-id="${p.id}"][data-art=${art}]`)).filter(Boolean);
+  knoepfe.forEach((b) => b.classList.add('voll')); // sofort, damit doppeltes Tippen nicht doppelt zählt
+  const vorher = pflanzen.map((p) => ({ ...p.aufgaben[art] })), warDran = vorher.some((v) => v.faellig <= heute());
+  const zurueck = () => pflanzen.forEach((p, i) => { if (pflanzeVon(p.id)) k.rueckgaengig(p, art, vorher[i]); });
+  pflanzen.forEach((p) => k.erledigen(p, art, heute()));
+  try { await sichern(); } catch (e) { zurueck(); zeigen(); throw e; }
+  // Gespeichert ist es schon, ab hier nur noch Bewegung.
+  const adresse = location.hash;
+  for (const b of knoepfe) { b.innerHTML = ic('haken'); const karte = b.closest('[data-karte]'); regen(karte ? karte.querySelector('.feld') : inhalt.querySelector('.gross'), art); }
+  sagen(pflanzen.length > 1 ? spruch(ALLE_GEGOSSEN, pflanzen.length) : spruch(art === 'giessen' ? GEGOSSEN : GEDUENGT, k.pflanzenname(pflanzen[0])), 'Ups, zurück', async () => { zurueck(); await sichern(); zeigen(); });
+  const fertig = async () => {
+    if (location.hash !== adresse) return;
+    await zeigen();
+    const t = heute();
+    if (daten.strobo && gueltig(daten.thema) === 'brat' && art === 'giessen' && warDran && !k.dran(daten.pflanzen, t, 'giessen').length) return strobo();
+    if (/^(#heute)?$/.test(adresse) && daten.gefeiert !== t && warDran && k.laune(daten.pflanzen, t) === 'froh') { daten.gefeiert = t; party(); await sichern(); }
+  };
+  clearTimeout(zeichenuhr);
+  zeichenuhr = setTimeout(() => { inhalt.querySelectorAll('.durst .voll').forEach((b) => b.closest('li').classList.add('fort')); zeichenuhr = setTimeout(abgefangen(fertig), RUHE() ? 0 : 380); }, RUHE() ? 150 : 1200);
+}
+
 const tun = {
-  async erledigt({ id, art }, knopf) {
-    if (knopf.classList.contains('voll')) return;
-    knopf.classList.add('voll'); // sofort, damit doppeltes Tippen nicht doppelt zählt
-    const p = pflanzeVon(id), vorher = { ...p.aufgaben[art] };
-    k.erledigen(p, art, heute());
-    try { await sichern(); } catch (e) { k.rueckgaengig(p, art, vorher); zeigen(); throw e; }
-    // Gespeichert ist es schon, ab hier nur noch Bewegung.
-    knopf.innerHTML = ic('haken');
-    const karte = knopf.closest('[data-karte]'), adresse = location.hash;
-    regen(karte ? karte.querySelector('.feld') : inhalt.querySelector('.gross'), art);
-    sagen(spruch(art === 'giessen' ? GEGOSSEN : GEDUENGT, k.pflanzenname(p)), 'Ups, zurück', async () => { if (pflanzeVon(id)) { k.rueckgaengig(p, art, vorher); await sichern(); zeigen(); } });
-    const fertig = async () => {
-      if (location.hash !== adresse) return;
-      await zeigen();
-      const t = heute();
-      if (daten.strobo && gueltig(daten.thema) === 'brat' && art === 'giessen' && vorher.faellig <= t && !k.dran(daten.pflanzen, t, 'giessen').length) return strobo();
-      if (/^(#heute)?$/.test(adresse) && daten.gefeiert !== t && vorher.faellig <= t && k.laune(daten.pflanzen, t) === 'froh') { daten.gefeiert = t; party(); await sichern(); }
-    };
-    clearTimeout(zeichenuhr);
-    zeichenuhr = setTimeout(() => { inhalt.querySelectorAll('.durst .voll').forEach((b) => b.closest('li').classList.add('fort')); zeichenuhr = setTimeout(abgefangen(fertig), RUHE() ? 0 : 380); }, RUHE() ? 150 : 1200);
+  erledigt({ id, art }, knopf) { return knopf.classList.contains('voll') ? undefined : abhaken([pflanzeVon(id)], art); },
+  async alleGiessen({ ids }, knopf) {
+    if (knopf.disabled) return;
+    knopf.disabled = true;
+    // Eben einzeln abgehakte Pflanzen nicht noch einmal gießen
+    const schon = new Set([...inhalt.querySelectorAll('.giess.voll[data-art=giessen]')].map((b) => b.dataset.id));
+    const offen = ids.split(',').filter((id) => !schon.has(id)).map(pflanzeVon).filter(Boolean);
+    if (offen.length) await abhaken(offen, 'giessen');
+  },
+  async urlaubAn() {
+    const u = reise();
+    if (!reiseOk(u)) return;
+    daten.urlaub = u; entwurf = null; await sichern();
+    sagen('Urlaub ist eingeschaltet. Gönn dir, Honey!'); gehe('heute');
+  },
+  async urlaubAus() { delete daten.urlaub; entwurf = null; await sichern(); gehe('heute'); },
+  async hilfeWar() { k.hilfeEintragen(daten.pflanzen, daten.urlaub.plan, heute()); await tun.urlaubAus(); sagen('Eingetragen. Danke an deine Hilfe!'); },
+  async listeTeilen({ form }) {
+    const g = gezeichnet;
+    if (!await teilen(g[form])) return;
+    g.u.plan = g.plan; if (daten.urlaub === g.u) await sichern();
   },
   hand() { neu.hand = true; zeigen().then(() => document.getElementById('name')?.focus()); },
   treffer({ nr }) { neu.wahl = neu.treffer[nr]; zeigen().then(() => scrollTo(0, 0)); },
@@ -319,7 +418,7 @@ const tun = {
   async anlegen(_, knopf) {
     knopf.disabled = true;
     const { wahl } = neu, id = [...crypto.getRandomValues(new Uint8Array(5))].map((b) => b.toString(16).padStart(2, '0')).join('');
-    const p = { id, art: wahl.art, deutsch: wahl.deutsch, gattung: wahl.gattung, familie: wahl.familie, spitzname: neu.spitzname.trim(), standort: neu.standort, vorschau: neu.vorschau || '' };
+    const p = { id, art: wahl.art, deutsch: wahl.deutsch, gattung: wahl.gattung, familie: wahl.familie, spitzname: neu.spitzname.trim(), ort: neu.ort.trim(), standort: neu.standort, vorschau: neu.vorschau || '' };
     k.aufgabenAnlegen(p, heute(), neu.gegossen);
     daten.pflanzen.unshift(p);
     try { await schreiben({ daten, ...(neu.foto ? { [`foto-${id}`]: neu.foto } : {}) }); } catch (e) { daten.pflanzen.shift(); knopf.disabled = false; throw e; }
@@ -344,10 +443,10 @@ const tun = {
   async 'ohne-installation'() { daten.ohneInstallation = true; await sichern(); zeigen(); },
   async eingerichtet() { daten.kurzbefehl = true; await sichern(); gehe('heute'); tun.abgleichen(); },
   async abgleichen() {
-    daten.unterwegs = k.stand(daten.pflanzen, daten.uhrzeit);
+    daten.unterwegs = merkmal();
     wartetAufRueckkehr = true;
     await sichern(); zeigen();
-    const text = k.sendetext(daten.pflanzen, daten.uhrzeit, new Date());
+    const text = k.sendetext(daten.pflanzen, daten.uhrzeit, new Date(), daten.urlaub);
     location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(NAME_KURZBEFEHL)}&input=text&text=${encodeURIComponent(text || 'leer')}`;
   },
   async uebernehmen() {
@@ -366,15 +465,21 @@ const tun = {
     const fotos = {};
     for (const p of daten.pflanzen) fotos[p.id] = await lesen(`foto-${p.id}`);
     const datei = new File([JSON.stringify({ pflanzendaddy: 1, daten, fotos })], `Plant-Daddy-${heute()}.json`, { type: 'application/json' });
-    if (navigator.canShare?.({ files: [datei] })) {
-      try { await navigator.share({ files: [datei] }); } catch (e) { if (e.name === 'AbortError') return; throw e; }
-    } else {
-      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(datei), download: datei.name });
-      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    }
+    if (!await teilen([datei])) return;
     daten.sicherung = heute(); await sichern(); zeigen();
   },
 };
+
+/** Öffnet „Teilen“, sonst lädt es die Dateien herunter. false = abgebrochen. */
+async function teilen(files) {
+  if (navigator.canShare?.({ files })) {
+    try { await navigator.share({ files }); } catch (e) { if (e.name === 'AbortError') return false; throw e; }
+  } else for (const f of files) {
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(f), download: f.name });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  return true;
+}
 
 async function wiederherstellen(datei) {
   let s;
@@ -386,7 +491,9 @@ async function wiederherstellen(datei) {
   if (daten.pflanzen.length && !confirm(`Deine ${daten.pflanzen.length} Pflanzen hier durch die ${s.daten.pflanzen.length} aus der Sicherung ersetzen?`)) return;
   const weg = Object.fromEntries(daten.pflanzen.map((p) => [`foto-${p.id}`, undefined]));
   const fotos = Object.fromEntries(s.daten.pflanzen.filter((p) => s.fotos?.[p.id]).map((p) => [`foto-${p.id}`, s.fotos[p.id]]));
-  daten = { ...daten, pflanzen: s.daten.pflanzen, uhrzeit: /^\d\d:\d\d$/.test(s.daten.uhrzeit) ? s.daten.uhrzeit : daten.uhrzeit, thema: gueltig(s.daten.thema), gesendet: '' };
+  daten = { ...daten, pflanzen: s.daten.pflanzen, uhrzeit: /^\d\d:\d\d$/.test(s.daten.uhrzeit) ? s.daten.uhrzeit : daten.uhrzeit, thema: gueltig(s.daten.thema), gesendet: '', urlaub: undefined };
+  const r = s.daten.urlaub, tag = /^\d{4}-\d\d-\d\d$/;
+  if (r && tag.test(r.von) && tag.test(r.bis) && reiseOk(r)) daten.urlaub = { von: r.von, bis: r.bis };
   themaAnwenden(daten.thema);
   await schreiben({ ...weg, ...fotos, daten });
   gehe('pflanzen'); sagen('Sicherung eingelesen.');
@@ -402,6 +509,7 @@ document.addEventListener('click', abgefangen(async (e) => {
 inhalt.addEventListener('input', (e) => {
   const { id, value } = e.target;
   if (id === 'neu-spitzname') neu.spitzname = value;
+  if (id === 'zimmer' && !e.target.dataset.id) neu.ort = value;
   if (id === 'name') { neu.text = value; document.getElementById('vorschlaege').innerHTML = vorschlaege(value); }
 });
 inhalt.addEventListener('change', abgefangen(async (e) => {
@@ -414,6 +522,16 @@ inhalt.addEventListener('change', abgefangen(async (e) => {
   if (f.id === 'uhrzeit' && f.value) { daten.uhrzeit = f.value; await sichern(); }
   if (f.id === 'schluessel') { schluessel = f.value.trim(); await schreiben({ schluessel }); sagen('Schlüssel gespeichert.'); }
   if (f.id === 'spitzname') { pflanzeVon(f.dataset.id).spitzname = f.value.trim(); await sichern(); zeigen(); }
+  if (f.id === 'zimmer' && f.dataset.id) { pflanzeVon(f.dataset.id).ort = f.value.trim(); await sichern(); zeigen(); }
+  if (f.id === 'reise-von' || f.id === 'reise-bis') {
+    // Neues Objekt: Eine schon verschickte Gießliste passt dann nicht mehr.
+    const u = { von: document.getElementById('reise-von').value, bis: document.getElementById('reise-bis').value };
+    if (!daten.urlaub) entwurf = u;
+    else if (reiseOk(u)) { daten.urlaub = u; await sichern(); }
+    else return sagen('Diese Daten passen nicht. Dein bisheriger Urlaub bleibt gespeichert.');
+    document.getElementById('reiseergebnis').innerHTML = reiseergebnis();
+    return;
+  }
   if (f.name === 'standort') {
     if (!f.dataset.id) neu.standort = f.value;
     else { k.standortWechseln(pflanzeVon(f.dataset.id), f.value); await sichern(); zeigen(); }

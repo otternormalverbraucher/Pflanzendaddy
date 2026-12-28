@@ -5,19 +5,19 @@
  --tief:#1d5a40;--auf-tief:#fffaf0;--strich:#10201a;--auf-ton:#10201a;
  --gruen:#6fbe78;--pink:#ff6fa9;--terra:#dd7448;--gelb:#f6c453;
  --ton-0:#ffc4da;--ton-1:#f6c9ac;--ton-2:#cfe6c4;--ton-3:#fbe3a6;
- --haut:#ffe2c8;--held-froh:#6fbe78;--held-bestimmt:#ff6fa9;--held-nervoes:#f6c453;--held-panisch:#dd7448}
+ --haut:#ffe2c8;--held-froh:#6fbe78;--held-bestimmt:#ff6fa9;--held-nervoes:#f6c453;--held-panisch:#dd7448;--held-urlaub:#8fd6ea}
 [data-thema=dunkel]{color-scheme:dark;
  --grund:#14201b;--karte:#1f2f28;--ink:#fbf1df;--leise:#b9b6a2;--linie:#34463d;--rand:#e9dcc0;--spaet:#ffa37d;
  --tief:#8bd693;--auf-tief:#10201a;--strich:#10201a;--auf-ton:#10201a;
  --gruen:#69b572;--pink:#f0659c;--terra:#d9734a;--gelb:#e6b449;
  --ton-0:#cf8aa5;--ton-1:#cb9574;--ton-2:#8fb089;--ton-3:#cdb064;
- --haut:#ffe2c8;--held-froh:#4b9a5c;--held-bestimmt:#d9508a;--held-nervoes:#d29f34;--held-panisch:#c05f39}
+ --haut:#ffe2c8;--held-froh:#4b9a5c;--held-bestimmt:#d9508a;--held-nervoes:#d29f34;--held-panisch:#c05f39;--held-urlaub:#4a9ab0}
 [data-thema=brat]{color-scheme:light;
  --grund:#8ace00;--karte:#fff;--ink:#0a0a0a;--leise:#263600;--linie:#6da300;--rand:#0a0a0a;--spaet:#8f0018;
  --tief:#0a0a0a;--auf-tief:#8ace00;--strich:#0a0a0a;--auf-ton:#0a0a0a;
  --gruen:#8ace00;--pink:#8ace00;--terra:#0a0a0a;--gelb:#d2d2d2;
  --ton-0:#fff;--ton-1:#e6e6e6;--ton-2:#fff;--ton-3:#e6e6e6;
- --haut:#fafafa;--held-froh:#8ace00;--held-bestimmt:#fff;--held-nervoes:#c4c4c4;--held-panisch:#ff4b33}
+ --haut:#fafafa;--held-froh:#8ace00;--held-bestimmt:#fff;--held-nervoes:#c4c4c4;--held-panisch:#ff4b33;--held-urlaub:#e4ff9c}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--grund);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--grund);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;transition:background .3s,color .3s}
@@ -56,9 +56,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .willkommen .daddy{position:static;display:block;margin:14px auto -14px;height:270px}.willkommen .marke{display:block;text-align:center}
 .held + .inhalt>.haupt:first-child{margin-top:20px}.willkommen + .frei{padding-top:26px}
 .daddy{position:absolute;right:-14px;bottom:-14px;height:min(330px,84vw);overflow:visible;--laub:#6fbe78}
-.held{transition:background .6s}.l-froh{background:var(--held-froh)}.l-bestimmt{background:var(--held-bestimmt)}.l-nervoes{background:var(--held-nervoes)}.l-panisch{background:var(--held-panisch)}
+.held{transition:background .6s}.l-froh{background:var(--held-froh)}.l-bestimmt{background:var(--held-bestimmt)}.l-nervoes{background:var(--held-nervoes)}.l-panisch{background:var(--held-panisch)}.l-urlaub{background:var(--held-urlaub)}
 .kopf{transform-origin:385px 426px}.rumpf{transform-origin:367px 1400px}
-.gesicht{opacity:0;transition:opacity .25s}.l-froh .g-froh,.l-bestimmt .g-bestimmt,.l-nervoes .g-nervoes,.l-panisch .g-panisch{opacity:1}
+.gesicht{opacity:0;transition:opacity .25s}.l-froh .g-froh,.l-urlaub .g-froh,.l-bestimmt .g-bestimmt,.l-nervoes .g-nervoes,.l-panisch .g-panisch{opacity:1}
 .b1,.b2,.b3{transition:transform 1.1s cubic-bezier(.3,1.300,.5,1)}.daddy path{transition:fill 1s}
 .b1{transform:rotate(-125deg)}.b2{transform:rotate(-143deg)}.b3{transform:rotate(-137deg)}
 .l-froh .daddy{--laub:#8ede7f}.l-froh .b1{animation:laub 1.200s ease-in-out infinite}
@@ -88,6 +88,15 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .bald li{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:2px solid var(--linie)}.bald a{flex:1;text-decoration:none}.bald b{display:block;font-size:19px;overflow-wrap:anywhere}.bald span{font-size:15px;color:var(--leise)}
 .bald .giess{width:46px;height:46px;background:none;border-color:var(--rand);color:inherit}.bald .giess .ic{width:22px;height:22px}.bald .giess.voll{background:var(--tief);color:var(--auf-tief)}
 .balken{display:block;height:12px;border-radius:9px;border:2px solid var(--strich);background:#fffaf0;overflow:hidden}.balken i{display:block;height:100%;background:var(--gruen)}.balken.niedrig i{background:var(--terra)}
+/* Urlaub */
+.rechts{display:flex;gap:10px}.rund.an{background:var(--pink);color:var(--strich)}
+.hut,.cocktail{display:none}.l-urlaub .hut,.l-urlaub .brille,.l-urlaub .cocktail{display:block}
+.l-urlaub .szene::before{content:"";position:absolute;inset:auto -18px 0;height:62px;background:#f8dc8c;border-top:3px solid var(--strich)}
+.cocktail{position:absolute;left:10px;bottom:8px;height:112px;z-index:1}
+.l-urlaub .daddy{--laub:#8ede7f}.l-urlaub .kopf{animation:wiegen 4.500s ease-in-out infinite}.l-urlaub .b1{animation:laub 3s ease-in-out infinite}.l-urlaub .g-froh>g{display:none}
+.zusammen .haupt{margin-top:2px}.reisezeile{display:flex;align-items:center;gap:12px;font-weight:600;text-decoration:none}
+.reisedaten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.reisedaten .feldname input{padding:10px 8px;font-size:16px}
+.blaetter{display:grid;gap:14px;margin-top:20px}.blaetter img{display:block;width:100%;height:auto;border:2.5px solid var(--rand)}
 /* Pflanzen */
 .gitter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .gitter a{display:block;height:100%;border:2.5px solid var(--rand);border-radius:24px;padding:12px 12px 14px;text-decoration:none}
@@ -163,7 +172,7 @@ dialog{width:min(360px,calc(100vw - 32px));border:3px solid var(--rand);border-r
  & input:not([type=radio],[type=checkbox],[type=file]){border-radius:0}
  & .giess{background:#0a0a0a;color:#8ace00}& .giess.voll{background:#8ace00;color:#0a0a0a}& .bald .giess:not(.voll){background:none;color:inherit}
  & .gefahr{background:#fff;border:2.5px solid #0a0a0a}
- & .daddy{--laub:#8ace00}& .l-froh .daddy{--laub:#fff}& .l-nervoes .daddy{--laub:#a4b45e}& .l-panisch .daddy{--laub:#8d8d8d}
+ & .daddy{--laub:#8ace00}& :is(.l-froh,.l-urlaub) .daddy{--laub:#fff}& .l-nervoes .daddy{--laub:#a4b45e}& .l-panisch .daddy{--laub:#8d8d8d}
  & .l-froh .rumpf,& .l-froh .kopf{animation-duration:.9s}
  & .regen{color:#0a0a0a}& .blass{filter:grayscale(1)}
  & .mitfoto h1{text-shadow:0 0 1.5px #fff}
