@@ -108,7 +108,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .monat [aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--rand)}.monat .frei-tag[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--strich)}
 .legende{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--leise);margin:14px 0 0}.legende span{display:flex;align-items:center;gap:6px}.legende .urlaubston{background:var(--held-urlaub)}
 .tagesliste .feld{width:64px;height:64px}.marke-art{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:2.5px solid var(--strich);background:var(--pink);color:var(--strich)}.marke-art.duengen{background:var(--gelb)}
-.reisezeile{margin:0 0 12px}.inhalt>.zusammen+.reisezeile{margin-top:12px}.inhalt>.reisezeile:first-child{margin-top:18px}
+.reisezeile{margin:0 0 12px}.inhalt>.hinweis+.reisezeile{margin-top:12px}.inhalt>.reisezeile:first-child{margin-top:18px}
 .reisen{display:grid;gap:10px}.reisen a,.zeile{display:flex;align-items:center;gap:12px;min-height:64px;background:var(--karte);border:2.5px solid var(--rand);border-radius:20px;padding:10px 14px;text-decoration:none}.reisen small{flex:none;color:var(--leise)}.reisen .wer>b{font-size:19px}.zeile .wer>small{color:var(--leise)}
 /* Mitteilungen */
 .status{display:flex;align-items:center;gap:14px;border:2.5px solid var(--rand);border-radius:22px;background:var(--karte);padding:16px;margin-bottom:12px}.status .ic{width:34px;height:34px}.status b,.status span{display:block}.status b{font-size:18px}.status span{font-size:15px}.status.an{background:var(--held-froh);color:var(--strich);border-color:var(--strich)}
