@@ -17,9 +17,9 @@ const server = http.createServer((q, r) => { let p = q.url.split('?')[0]; if (p 
   // Aus: kein Blitz. Erste von zwei Pflanzen: auch später nie ein Blitz.
   await giessen(); await s.locator('.l-bestimmt').waitFor(); await giessen(); await s.locator('.l-froh').waitFor(); assert.equal(await s.locator('.licht').count(), 0); await s.waitForTimeout(400); await foto('froh'); await zurueck();
   await s.goto(url + '#einstellungen'); await s.check('#strobo'); await s.waitForTimeout(200); await s.reload(); await s.waitForFunction(() => document.getElementById('strobo')?.checked);
-  // An: jedes Mal, wenn die letzte durstige Pflanze gegossen wurde, und nach drei Sekunden vorbei
+  // An: jedes Mal, wenn die letzte durstige Pflanze gegossen wurde, und nach zwei Sekunden vorbei
   const blitze = () => s.evaluate(() => new Promise((ok) => { const l = document.querySelector('.licht'), a = performance.now(); let n = 0, hell; const f = () => { if (!l.isConnected) return ok({ n, ms: performance.now() - a }); const x = +getComputedStyle(l).opacity < .4; if (x && hell === false) n++; hell = x; requestAnimationFrame(f); }; f(); }));
-  await giessen(); await s.locator('.licht').waitFor({ state: 'attached' }); const m = await blitze(); assert.ok(m.ms > 2500 && m.ms < 3500 && m.n >= 18 && m.n <= 32, JSON.stringify(m));
+  await giessen(); await s.locator('.licht').waitFor({ state: 'attached' }); const m = await blitze(); assert.ok(m.ms > 1600 && m.ms < 2400 && m.n >= 12 && m.n <= 22, JSON.stringify(m));
   await zurueck(); await giessen(); await s.locator('.licht').waitFor({ state: 'attached' }); await s.mouse.click(100, 300); assert.equal(await s.locator('.licht').count(), 0, 'Tippen beendet');
   // Anderes Theme: kein Blitz
   await zurueck(); await thema('standard'); await giessen(); await s.locator('.l-froh').waitFor(); await s.waitForTimeout(200); assert.equal(await s.locator('.licht').count(), 0);
