@@ -50,3 +50,15 @@ export function spruch(liste, name) {
 }
 /** Wechselt täglich, damit der Text beim Neuzeichnen nicht springt. */
 export const tagesspruch = (liste, tag) => liste[Math.floor(Date.parse(tag) / 864e5) % liste.length];
+
+/** Text einer Mitteilung. Beim Nachhaken immer nur ein kleiner nächster Schritt, nie ein Vorwurf. */
+export function mitteilungstext({ art, giessen, duengen }, name, zimmer) {
+  const g = giessen.length, d = duengen.length, n = g + d, eine = giessen[0] || duengen[0], wo = zimmer(eine);
+  const teil = (l, wort) => (l.length === 1 ? `${name(l[0])} ist ${wort}` : `${l.length} Divas sind ${wort}`);
+  if (art === 'haupt') return [g && teil(giessen, 'thirsty'), d && teil(duengen, 'hungry')].filter(Boolean).join(', ');
+  if (art === 'vorabend') return `Morgen ${n === 1 ? `braucht dich ${name(eine)}` : `brauchen dich ${n} Divas`}`;
+  if (art === 'kanne') return g ? 'Nur kurz die Gießkanne füllen. Mehr nicht' : 'Nur kurz den Dünger rausstellen. Mehr nicht';
+  if (art === 'eine') return `${n === 1 ? 'Es ist nur eine' : 'Fang mit einer an'}: ${name(eine)}${wo ? ` (${wo})` : ''}`;
+  if (art === 'timer') return 'Timer auf 5 Minuten. Was du schaffst, zählt';
+  return n === 1 ? `Letzte Runde: nur noch ${name(eine)}` : `Letzte Runde für ${n} Divas. Danach ist Ruhe`;
+}

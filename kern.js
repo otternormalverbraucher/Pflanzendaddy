@@ -168,13 +168,17 @@ export function mitgiessen(pflanzen, heute) {
 /** So weit darf der Gießtermin überschritten werden, als Anteil des Abstands. Geschätzt und bewusst vorsichtig. */
 const PUFFER = { kaktus: 1, sukkulente: 1, trocken: 1, tropisch: 0.5, palme: 0.5, orchidee: 0.5, bromelie: 0.5, zwiebel: 0.5, kraeuterMediterran: 0.5, gehoelz: 0.5, staude: 0.5 };
 const spaeter = (a, b) => (a > b ? a : b);
+function pufferTage(p, tag) {
+  const { gruppe, stufe } = profil(p.art, p.gattung, p.familie);
+  return ['familie', 'allgemein'].includes(stufe) ? 0 : Math.floor(abstandTage(tag, nachGiessen(p, tag)) * (PUFFER[gruppe] ?? 0.25));
+}
 /** locker: übersteht die Reise ohne Zutun. knapp: nur, wenn am Abreisetag gegossen wird. hilfe: jemand muss gießen. */
 export function reisecheck(p, von, bis, heute) {
-  const { gruppe, stufe } = profil(p.art, p.gattung, p.familie), frisch = nachGiessen(p, von);
+  const frisch = nachGiessen(p, von);
   // Bis zur Abreise wird normal weitergegossen.
   let naechster = spaeter(p.aufgaben.giessen.faellig, heute < von ? heute : von);
   while (naechster <= von) naechster = nachGiessen(p, naechster);
-  const puffer = ['familie', 'allgemein'].includes(stufe) ? 0 : Math.floor(abstandTage(von, frisch) * (PUFFER[gruppe] ?? 0.25));
+  const puffer = pufferTage(p, von);
   const ohne = plus(naechster, puffer), mit = plus(spaeter(frisch, naechster), puffer);
   const status = bis <= ohne ? 'locker' : bis <= mit ? 'knapp' : 'hilfe';
   return { p, status, haelt: status === 'locker' ? ohne : mit };
@@ -211,52 +215,76 @@ export function pegel(p, heute) {
   return Math.max(4, Math.min(100, Math.round((rest / Math.max(1, ganz)) * 100)));
 }
 
-// ---------- Austausch mit „Erinnerungen“ über den Kurzbefehl ----------
-export const MARKE = '🪴';
-export const KOPF = 'pflanzendaddy';
-
-/** Eine Zeile je Termin: Titel|Zeitpunkt|Kennung. Überfälliges wird zur nächsten passenden Uhrzeit gemeldet.
- * Im Urlaub bleibt es still: Termine rücken auf den Tag der Rückkehr oder, wo nötig, auf den Abreisetag vor. */
-export function sendetext(pflanzen, uhrzeit, jetzt, urlaub) {
-  const heute = tagVon(jetzt);
-  const frueh = `${zwei(jetzt.getHours())}:${zwei(jetzt.getMinutes())}` < uhrzeit ? heute : plus(heute, 1);
-  const vorher = urlaub && frueh <= urlaub.von ? vorReise(pflanzen, urlaub, heute) : [];
-  const wann = (a) => {
-    const tag = spaeter(a.faellig, frueh);
-    if (!urlaub || tag <= urlaub.von) return tag;
-    if (a.art === 'giessen' && vorher.includes(a.p)) return urlaub.von;
-    return spaeter(tag, urlaub.bis);
-  };
-  return alleAufgaben(pflanzen).map((a) => {
-    const name = pflanzenname(a.p).replace(/[|\r\n]+/g, ' ').trim();
-    return `${MARKE} ${name} ${VERB[a.art]}|${wann(a)} ${uhrzeit}|pd-${a.p.id}-${a.art}-${a.runde}`;
-  }).join('\n');
-}
-
-/** Merkmal des gesendeten Stands. Ändert es sich, sind die Erinnerungen nicht mehr aktuell. */
-export const stand = (pflanzen, uhrzeit, urlaub) =>
-  uhrzeit + (urlaub ? `${urlaub.von}${urlaub.bis}` : '') + alleAufgaben(pflanzen).map((a) => `${a.p.id}${pflanzenname(a.p)}${a.art}${a.runde}${a.faellig}`).join();
-
-/** Liest abgehakte Kennungen samt Datum. null = der Text stammt nicht vom Kurzbefehl. */
-export function hakenLesen(text) {
-  const zeilen = (text || '').trim().split(/\r?\n/);
-  if (zeilen[0].trim().toLowerCase() !== KOPF) return null;
-  return zeilen.slice(1).flatMap((z) => {
-    const m = z.match(/pd-([a-z0-9]+)-(giessen|duengen)-(\d+)/);
-    if (!m) return [];
-    const d = z.match(/(\d{4}-\d{2}-\d{2})/);
-    return [{ id: m[1], art: m[2], runde: Number(m[3]), tag: d ? d[1] : null }];
-  });
-}
-
-/** Übernimmt Haken der jeweils aktuellen Runde und gibt deren Anzahl zurück. Mehrfaches Einfügen schadet nicht. */
-export function hakenAnwenden(pflanzen, haken, heute) {
-  let anzahl = 0;
-  for (const h of haken) {
-    const p = pflanzen.find((x) => x.id === h.id);
-    if (!p?.aufgaben[h.art] || p.aufgaben[h.art].runde !== h.runde) continue;
-    erledigen(p, h.art, h.tag && h.tag <= heute ? h.tag : heute);
-    anzahl++;
+// ---------- Vorausschau ----------
+export const ueberschneidet = (a, b) => a.von < b.bis && b.von < a.bis;
+/** Termine einer Pflanze bis zum Tag „ende“, angenommen, alles wird pünktlich erledigt.
+ * Im Urlaub gibt es keine: Sie rücken auf die Rückkehr, und was nicht durchhält, wird am Abreisetag gegossen. */
+export function vorausschau(p, art, heute, ende, urlaube = []) {
+  const a = p.aufgaben[art], tage = [];
+  if (!a) return tage;
+  const { gruppe } = profil(p.art, p.gattung, p.familie), danach = (t) => naechsterTermin(art, t, gruppe, p.standort);
+  let tag = spaeter(a.faellig, heute), zuletzt = a.zuletzt || '';
+  while (tag && tag <= ende) {
+    const u = urlaube.find((x) => tag > x.von && tag < x.bis);
+    if (u) {
+      if (art === 'giessen' && u.von >= heute && zuletzt !== u.von && plus(tag, pufferTage(p, u.von)) < u.bis) {
+        tage.push(u.von); zuletzt = u.von;
+        tag = spaeter(danach(u.von), u.bis);
+      } else tag = u.bis;
+      continue;
+    }
+    tage.push(tag); zuletzt = tag; tag = danach(tag);
   }
-  return anzahl;
+  return tage;
+}
+/** Alles für den Kalender: Tag -> Aufgaben. Vergangenes kommt aus dem Verlauf. */
+export function kalender(pflanzen, von, bis, heute, urlaube = []) {
+  const tage = new Map(), dazu = (tag, x) => { if (tag < von || tag > bis) return; if (!tage.has(tag)) tage.set(tag, []); tage.get(tag).push(x); };
+  for (const p of pflanzen) {
+    for (const v of p.verlauf) dazu(v.tag, { p, art: v.art, erledigt: true });
+    if (bis >= heute) for (const art of ARTEN) for (const tag of vorausschau(p, art, heute, bis, urlaube)) dazu(tag, { p, art, erledigt: false });
+  }
+  for (const l of tage.values()) l.sort((a, b) => ARTEN.indexOf(b.art) < ARTEN.indexOf(a.art) ? 1 : ARTEN.indexOf(b.art) > ARTEN.indexOf(a.art) ? -1 : pflanzenname(a.p).localeCompare(pflanzenname(b.p), 'de'));
+  return tage;
+}
+
+// ---------- Mitteilungen ----------
+/** Minuten nach der Hauptzeit. „vorabend“ und „letzte“ haben feste Uhrzeiten. Nach 21 Uhr hakt nichts mehr nach. */
+export const ADHS = {
+  aus: [['haupt', 0]],
+  sanft: [['haupt', 0], ['kanne', 30], ['eine', 120]],
+  stark: [['vorabend', '19:00'], ['haupt', 0], ['kanne', 15], ['eine', 60], ['timer', 180], ['letzte', '20:00']],
+};
+const minuten = (z) => Number(z.slice(0, 2)) * 60 + Number(z.slice(3)), alsZeit = (m) => `${zwei(Math.floor(m / 60))}:${zwei(m % 60)}`;
+/** Uhrzeiten eines Tages: [Art, Uhrzeit, Tagesversatz] */
+export function zeitplan(uhrzeit, adhs) {
+  const start = minuten(uhrzeit), plan = []; let letzte = -1;
+  for (const [art, wann] of ADHS[adhs] || ADHS.aus) {
+    if (art === 'vorabend') { plan.push([art, wann, -1]); continue; }
+    const m = typeof wann === 'number' ? start + wann : minuten(wann);
+    if (art !== 'haupt' && (m > 21 * 60 || m < letzte + 15)) continue;
+    plan.push([art, alsZeit(m), 0]); letzte = m;
+  }
+  return plan;
+}
+export const MARKE = '🪴';
+/** Alle Mitteilungen der nächsten Tage, höchstens eine je Uhrzeit: { art, fuer, zeit, giessen, duengen } */
+export function mitteilungen(pflanzen, e, jetzt, urlaube = [], tage = 28) {
+  const heute = tagVon(jetzt), nun = `${heute} ${zwei(jetzt.getHours())}:${zwei(jetzt.getMinutes())}`, raus = [];
+  for (const [tag, liste] of kalender(pflanzen, heute, plus(heute, tage), heute, urlaube)) {
+    const offen = liste.filter((x) => !x.erledigt), giessen = e.giessen ? offen.filter((x) => x.art === 'giessen').map((x) => x.p) : [], duengen = e.duengen ? offen.filter((x) => x.art === 'duengen').map((x) => x.p) : [];
+    if (!giessen.length && !duengen.length) continue;
+    for (const [art, uhr, versatz] of zeitplan(e.uhrzeit, e.adhs)) {
+      const am = plus(tag, versatz), zeit = `${am} ${uhr}`;
+      if (zeit > nun && !urlaube.some((u) => am > u.von && am < u.bis)) raus.push({ art, fuer: tag, zeit, giessen, duengen });
+    }
+  }
+  return raus.sort((a, b) => a.zeit.localeCompare(b.zeit));
+}
+/** Stimmt das, was das iPhone schon kennt, noch mit dem aktuellen Plan überein? Vergangenes zählt nicht. */
+export function nochAktuell(gesendet, zeilen, jetzt) {
+  const nun = `${tagVon(jetzt)} ${zwei(jetzt.getHours())}:${zwei(jetzt.getMinutes())}`, zeit = (z) => z.split('|')[1];
+  if (!gesendet) return !zeilen.length;
+  if (zeilen.length && abstandTage(tagVon(jetzt), gesendet.bis) < 7) return false; // Vorrat geht zur Neige
+  return gesendet.zeilen.filter((z) => zeit(z) > nun).join('\n') === zeilen.filter((z) => zeit(z).slice(0, 10) <= gesendet.bis).join('\n');
 }

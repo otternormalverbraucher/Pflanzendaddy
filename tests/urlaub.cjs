@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => { let p = q.url.split('?')[0]; if (p 
   await s.goto(url + '#neu'); await s.click('[data-tu=hand]'); await s.fill('#name', 'gumm'); await s.click('text=Gummibaum'); await s.fill('#zimmer', 'Diele'); await s.fill('#platz', 'Kommode'); await s.click('text=Draußen'); await foto('neu-zimmer'); await s.click('[data-tu=anlegen]'); await text('Diele, Kommode, draußen');
   d = await db('lies'); assert.equal(d.pflanzen[0].ort, 'Diele'); assert.equal(d.pflanzen[0].platz, 'Kommode'); await setze({ pflanzen: d.pflanzen.slice(1) });
   // Urlaub planen
-  await s.click('[aria-label=Urlaub]'); await s.fill('#reise-von', plus(t, 2)); await s.fill('#reise-bis', plus(t, 1)); await text('Die Rückkehr muss nach der Abreise liegen');
+  await s.click('[aria-label=Urlaub]'); await text('Noch nichts geplant'); await s.click('text=Urlaub eintragen'); await s.fill('#reise-von', plus(t, 2)); await s.fill('#reise-bis', plus(t, 1)); await text('Die Rückkehr muss nach der Abreise liegen');
   await s.fill('#reise-bis', plus(t, 27)); await text('Auf gar keinen Fall'); await foto('reise', true);
   const inGruppe = (g) => s.locator(`.reise-${g} b`).allTextContents(); assert.ok((await inGruppe('hilfe')).includes('Fern')); assert.deepEqual(await inGruppe('locker'), ['Cher']);
   assert.equal(await s.locator('.wer b b').count(), 0);
@@ -40,21 +40,21 @@ const server = http.createServer((q, r) => { let p = q.url.split('?')[0]; if (p 
   await s.evaluate(() => { window.geteilt = []; navigator.canShare = () => true; navigator.share = async (x) => { window.geteilt.push(x.files.map((f) => f.name + f.type)); }; });
   await s.click('text=Als PDF teilen'); assert.deepEqual(await s.evaluate(() => window.geteilt), [['Giessliste.pdfapplication/pdf']]);
   // Einschalten: Plan der verschickten Liste bleibt dabei
-  await s.goBack(); await s.click('text=Urlaub einschalten'); await text('Urlaub ab'); await foto('geplant'); d = await db('lies'); assert.ok(d.urlaub.plan.length > 1 && d.urlaub.von === plus(t, 2));
+  await s.goBack(); await s.click('text=Urlaub speichern'); await text('Urlaub ist eingetragen'); await foto('eingetragen'); d = await db('lies'); assert.ok(d.urlaube[0].plan.length > 1 && d.urlaube[0].von === plus(t, 2)); await s.goto(url + '#heute'); await text('Urlaub ab');
   await s.reload(); await text('Urlaub ab');
   // Abreisetag
   const plan = (von) => [{ tag: plus(t, von + 6), ids: ['bb'] }, { tag: plus(t, von + 12), ids: ['aa', 'bb'] }];
-  await setze({ pflanzen: basis(), urlaub: { von: t, bis: plus(t, 16), plan: plan(0) } }); await text('Heute geht’s los!'); await foto('abreise'); await s.click('text=Alle 4 gießen'); await text('Alle sind bereit');
+  await setze({ pflanzen: basis(), urlaube: undefined, urlaub: { von: t, bis: plus(t, 16), plan: plan(0) } }); await text('Heute geht’s los!'); await foto('abreise'); await s.click('text=Alle 4 gießen'); await text('Alle sind bereit');
   d = await db('lies'); assert.equal(d.pflanzen[3].verlauf.length, 0, 'Kaktus bleibt trocken');
   // Unterwegs: nichts ist durstig, auch wenn Termine verstrichen sind
   const weg = basis().map((x) => ({ ...x, aufgaben: { giessen: { faellig: plus(t, -4), zuletzt: plus(t, -14), runde: 1 } } }));
-  await setze({ pflanzen: weg, urlaub: { von: plus(t, -14), bis: plus(t, 3) } }); await s.locator('.l-urlaub .hut').waitFor(); assert.equal(await s.locator('.durst').count(), 0); await foto('weg');
-  for (const w of [320, 720]) { await s.setViewportSize({ width: w, height: 800 }); await foto(`weg-${w}`); await s.goto(url + '#urlaub'); await foto(`urlaub-${w}`); await s.goto(url + '#heute'); } await s.setViewportSize({ width: 390, height: 844 });
-  await s.click('text=Ich bin schon wieder da'); await s.locator('.l-panisch').waitFor(); assert.equal((await db('lies')).urlaub, undefined);
+  await setze({ pflanzen: weg, urlaube: [{ id: 'u5', name: 'Lissabon', von: plus(t, -14), bis: plus(t, 3) }] }); await s.locator('.l-urlaub .hut').waitFor(); assert.equal(await s.locator('.durst').count(), 0); await foto('weg');
+  for (const w of [320, 720]) { await s.setViewportSize({ width: w, height: 800 }); await foto(`weg-${w}`); await s.goto(url + '#reise/u5'); await foto(`urlaub-${w}`); await s.goto(url + '#heute'); } await s.setViewportSize({ width: 390, height: 844 });
+  await s.click('text=Ich bin schon wieder da'); await s.locator('.l-panisch').waitFor(); d = await db('lies'); assert.ok(d.urlaube[0].fertig && d.urlaube[0].bis === t);
   // Rückkehr mit Gießliste
-  await setze({ pflanzen: weg, urlaub: { von: plus(t, -14), bis: t, plan: plan(-14) } }); await text('Hat deine Hilfe gegossen?'); await foto('zurueck'); await s.click('text=Ja, nach der Gießliste'); await text('Danke an deine Hilfe'); await s.waitForFunction(() => !document.querySelector('.l-urlaub'));
+  await setze({ pflanzen: weg, urlaube: [{ id: 'u6', name: '', von: plus(t, -14), bis: t, plan: plan(-14) }] }); await text('Hat deine Hilfe gegossen?'); await foto('zurueck'); await s.click('text=Ja, nach der Gießliste'); await text('Danke an deine Hilfe'); await s.waitForFunction(() => !document.querySelector('.l-urlaub'));
   d = await db('lies'); assert.equal(d.pflanzen[0].aufgaben.giessen.zuletzt, plus(t, -2)); assert.equal(d.pflanzen[1].verlauf.length, 2); assert.equal(d.pflanzen[3].verlauf.length, 0);
   // Ohne Reiseliste
-  await setze({ urlaub: { von: plus(t, -3), bis: plus(t, -1) } }); await s.click('text=Alles klar'); await s.waitForFunction(() => !document.querySelector('.l-urlaub'));
+  await setze({ urlaube: [{ id: 'u7', name: '', von: plus(t, -3), bis: plus(t, -1) }] }); await s.click('text=Alles klar'); await s.waitForFunction(() => !document.querySelector('.l-urlaub'));
   assert.deepEqual(fehler, []); console.log('Urlaub ok, Seiten:', anzahl); await b.close(); server.close();
 })().catch((e) => { console.error(e); process.exit(1); });

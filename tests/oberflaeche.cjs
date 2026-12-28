@@ -28,7 +28,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
   await s.setInputFiles('#fotowahl', path.join(wurzel, 'bilder/plant-daddy-2-512.png')); await text('Who is she?');
   assert.ok(anfrage.url().includes('api-key=geheim') && anfrage.postDataBuffer().includes('name="organs"')); assert.equal(await s.locator('.treffer b b').count(), 0); await foto('treffer');
   await s.click('[data-tu=treffer] >> nth=0'); await s.fill('#neu-spitzname', 'Moni <3'); await foto('angaben'); await s.click('[data-tu=anlegen]');
-  await s.waitForFunction(() => location.hash === '#pflanzen'); await text('Moni <3'); await s.goto(url + '#heute'); await text('Eine Diva ist thirsty'); await text('Heute gießen'); await text('Noch keine Mitteilungen'); await foto('heute');
+  await s.waitForFunction(() => location.hash === '#pflanzen'); await text('Moni <3'); await s.goto(url + '#heute'); await text('Eine Diva ist thirsty'); await text('Heute gießen'); await foto('heute');
   // Von Hand
   await s.goto(url + '#neu'); await s.click('[data-tu=hand]'); await s.fill('#name', 'gumm'); await s.click('text=Gummibaum'); await s.click('text=Draußen'); await s.click('text=Heute schon gegossen'); await s.click('[data-tu=anlegen]'); await s.locator('.waechst').waitFor();
   await s.goto(url + '#pflanzen'); await text('Gummibaum'); await foto('pflanzen');
@@ -38,15 +38,11 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
   await s.click('text=Ups, zurück'); await s.locator('.l-bestimmt').waitFor(); assert.equal(await s.locator('.durst li').count(), 1);
   // Doppelt tippen zählt nur einmal
   await s.dblclick('.durst .giess'); await s.locator('.l-froh').waitFor(); await s.click('text=Ups, zurück'); await s.locator('.l-bestimmt').waitFor();
-  // Kurzbefehl: Haken kommt zurück, danach ist der Abgleich wieder fällig, dann ruhig
-  await s.goto(url + '#kurzbefehl'); await foto('kurzbefehl');
-  await s.click('[data-tu=eingerichtet]'); await text('Kurzbefehl gelaufen?'); await foto('rueckkehr');
-  await s.reload(); await text('Kurzbefehl gelaufen?');
-  await s.click('[data-tu=uebernehmen]'); await text('noch nicht durchgelaufen');
-  const zeile = await s.evaluate(() => new Promise((ok) => { const r = indexedDB.open('pflanzendaddy'); r.onsuccess = () => { const q = r.result.transaction('daten').objectStore('daten').get('daten'); q.onsuccess = () => { const p = q.result.pflanzen.find((x) => x.spitzname); ok(`pd-${p.id}-giessen-${p.aufgaben.giessen.runde}`); }; }; }));
-  await s.evaluate((z) => { window.zwischenablage = `pflanzendaddy\n${z}|${new Date().toISOString()}`; }, zeile);
-  await s.click('[data-tu=uebernehmen]'); await text('Ein Haken übernommen'); assert.equal(await s.locator('.durst').count(), 0); await text('Erinnerungen sind nicht aktuell');
-  await s.click('[data-tu=abgleichen]'); await s.evaluate(() => { window.zwischenablage = 'pflanzendaddy'; }); await s.click('[data-tu=uebernehmen]'); await text('Alles abgeglichen'); assert.equal(await s.locator('.hinweis').count(), 0);
+  // Mitteilungen einrichten: Rückfrage nach dem Kurzbefehl, danach ruhig; pünktlich gießen ändert nichts
+  await s.click('[aria-label="Mitteilungen, aus"]'); await text('Noch aus'); await foto('mitteilungen'); await s.click('[data-tu=einschalten]'); await foto('kurzbefehl');
+  await s.click('[data-tu=eingerichtet]'); await text('Hat es geklappt?'); await s.goto(url + '#heute'); await foto('rueckkehr'); await s.reload(); await text('Hat es geklappt?');
+  await s.click('[data-tu=geklappt]'); await text('auf dem neuesten Stand'); assert.equal(await s.locator('.hinweis').count(), 0); await s.locator('[aria-label="Mitteilungen, an"]').waitFor();
+  await s.click('.durst .giess'); await s.locator('.l-froh').waitFor();
   // Sicherung und Wiederherstellung
   await s.goto(url + '#einstellungen'); await foto('einstellungen');
   const [d] = await Promise.all([s.waitForEvent('download'), s.click('[data-tu=sicherung]')]); const datei = await d.path(); const inhalt = fs.readFileSync(datei, 'utf8'); assert.ok(!inhalt.includes('geheim'), 'Schlüssel in Sicherung');

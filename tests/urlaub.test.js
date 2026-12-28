@@ -38,10 +38,3 @@ test('Phasen und Nachtragen der Hilfe', () => {
   const m = p('m', M, '2027-06-17', H); k.hilfeEintragen([m], [{ tag: '2027-06-17', ids: ['m', 'weg'] }, { tag: '2027-06-24', ids: ['m'] }], '2027-06-20');
   assert.equal(m.aufgaben.giessen.zuletzt, '2027-06-17'); assert.equal(m.aufgaben.giessen.faellig, '2027-06-24'); assert.equal(m.verlauf.length, 1);
 });
-test('Erinnerungen schweigen im Urlaub', () => {
-  const u = { von: '2027-06-12', bis: '2027-06-20' }, l = [p('m', M, '2027-06-15', '2027-06-08'), p('c', K, '2027-06-18', '2027-06-02'), p('o', K, '2027-06-05')];
-  const tage = (jetzt) => Object.fromEntries(k.sendetext(l, '09:00', jetzt, u).split('\n').map((z) => [z.match(/pd-(\w+)-/)[1], z.split('|')[1].slice(0, 10)]));
-  assert.deepEqual(tage(new Date(2027, 5, 10, 8)), { m: '2027-06-12', c: '2027-06-20', o: '2027-06-10' });
-  assert.deepEqual(tage(new Date(2027, 5, 14, 8)), { m: '2027-06-20', c: '2027-06-20', o: '2027-06-20' });
-  assert.notEqual(k.stand(l, '09:00', u), k.stand(l, '09:00')); assert.equal(k.stand(l, '09:00', undefined), k.stand(l, '09:00'));
-});

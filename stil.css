@@ -97,6 +97,25 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .zusammen .haupt{margin-top:2px}.reisezeile{display:flex;align-items:center;gap:12px;font-weight:600;text-decoration:none}
 .paar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.paar .feldname input{padding:10px 8px;font-size:16px}
 .blaetter{display:grid;gap:14px;margin-top:20px}.blaetter img{display:block;width:100%;height:auto;border:2.5px solid var(--rand)}
+/* Kalender */
+.abstand{margin-top:14px}h3{font-size:17px;margin:18px 0 8px;color:var(--leise)}
+.monatskopf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}.monatskopf h1{margin:0;font-size:clamp(21px,6.6vw,28px);text-align:center;hyphens:none;overflow-wrap:normal}.monatskopf .rund{flex:none}.vor .ic{transform:scaleX(-1)}
+.wochentage,.monat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.wochentage span{text-align:center;font-size:13px;font-weight:600;color:var(--leise);padding-bottom:6px}
+.monat{row-gap:4px}.monat button{position:relative;height:54px;display:grid;grid-template-rows:28px 18px;align-content:center;justify-items:center;border-radius:14px}
+.monat b{font-size:16px;font-weight:500;width:28px;height:28px;display:grid;place-items:center;border-radius:50%}.monat .heute b{background:var(--ink);color:var(--grund);font-weight:700}
+.monat button>span{display:flex;gap:3px}.monat i,.legende i{min-width:12px;height:12px;border-radius:9px;border:1.5px solid var(--strich);background:var(--pink);color:var(--auf-ton)}.monat i{min-width:15px;height:15px;font:700 11px/12px -apple-system,system-ui,sans-serif;text-align:center;padding:0 2px}.monat i.duengen,.legende i.duengen{background:var(--gelb)}
+.monat .fertig i{opacity:.4}.monat .frei-tag{background:var(--held-urlaub);color:var(--strich);border-radius:0}.monat .reise-von{border-radius:14px 0 0 14px}.monat .reise-bis{border-radius:0 14px 14px 0}
+.monat [aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--rand)}.monat .frei-tag[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--strich)}
+.legende{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--leise);margin:14px 0 0}.legende span{display:flex;align-items:center;gap:6px}.legende .urlaubston{background:var(--held-urlaub)}
+.tagesliste .feld{width:64px;height:64px}.marke-art{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:2.5px solid var(--strich);background:var(--pink);color:var(--strich)}.marke-art.duengen{background:var(--gelb)}
+.reisezeile{margin:0 0 12px}.inhalt>.zusammen+.reisezeile{margin-top:12px}.inhalt>.reisezeile:first-child{margin-top:18px}
+.reisen{display:grid;gap:10px}.reisen a,.zeile{display:flex;align-items:center;gap:12px;min-height:64px;background:var(--karte);border:2.5px solid var(--rand);border-radius:20px;padding:10px 14px;text-decoration:none}.reisen small{flex:none;color:var(--leise)}.reisen .wer>b{font-size:19px}.zeile .wer>small{color:var(--leise)}
+/* Mitteilungen */
+.status{display:flex;align-items:center;gap:14px;border:2.5px solid var(--rand);border-radius:22px;background:var(--karte);padding:16px;margin-bottom:12px}.status .ic{width:34px;height:34px}.status b,.status span{display:block}.status b{font-size:18px}.status span{font-size:15px}.status.an{background:var(--held-froh);color:var(--strich);border-color:var(--strich)}
+.zeiten{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.zeiten span{display:grid;place-content:center;text-align:center;min-height:66px;border:2.5px solid var(--rand);border-radius:16px;background:var(--karte);font-size:14px;line-height:1.3}.zeiten b{display:block;font-size:14px}.zeiten :checked+span{background:var(--pink);color:var(--auf-ton)}
+.banner{list-style:none;padding:0 0 0 18px;border-left:3px solid var(--linie);margin:0 0 0 8px}.banner li{position:relative;margin:0 0 14px}.banner li::before{content:"";position:absolute;left:-26px;top:4px;width:13px;height:13px;border-radius:50%;background:var(--pink);border:2px solid var(--strich)}.banner time{display:block;font-size:14px;font-weight:600;color:var(--leise);margin-bottom:4px}
+.banner div{display:flex;gap:12px;align-items:center;background:var(--karte);border:2px solid var(--linie);border-radius:18px;padding:10px 14px}.banner div>span{font-size:26px;flex:none}.banner p{margin:0;font-weight:600;line-height:1.3}.banner small{display:block;font-weight:400;color:var(--leise);font-size:13px}
+.schritte li{padding-left:4px}.schritte b,.schritte li>span{display:block}.schritte .zweit{margin-top:8px}
 /* Pflanzen */
 .gitter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .gitter a{display:block;height:100%;border:2.5px solid var(--rand);border-radius:24px;padding:12px 12px 14px;text-decoration:none}
@@ -147,8 +166,8 @@ ol{padding-left:24px;margin:0 0 18px}li::marker{font-weight:700}ol li{margin-bot
 .mitte{text-align:center}.wachsend{width:min(70%,270px);margin:20px auto;animation:wehen 5s 3s ease-in-out infinite;transform-origin:50% 95%}.stiel{stroke-dasharray:1;animation:stiel 2.2s ease-out both}@keyframes stiel{from{stroke-dashoffset:1}}
 .spross{animation:spross .5s .35s cubic-bezier(.3,1.6,.5,1) both}@keyframes spross{from{transform:scale(0)}}.wachsend g:nth-child(3) .spross{animation-delay:.63s}.wachsend g:nth-child(4) .spross{animation-delay:.91s}.wachsend g:nth-child(5) .spross{animation-delay:1.19s}.wachsend g:nth-child(6) .spross{animation-delay:1.47s}.wachsend g:nth-child(7) .spross{animation-delay:1.75s}.wachsend g:nth-child(8) .spross{animation-delay:2.03s}
 /* Leiste, Meldung, Fenster */
-#leiste{position:fixed;inset:auto 0 0;z-index:5;display:grid;grid-template-columns:minmax(0,218px) 84px minmax(0,218px);justify-content:center;align-items:center;background:var(--karte);border-top:3px solid var(--rand);padding:6px 10px calc(8px + env(safe-area-inset-bottom))}
-#leiste a{display:grid;justify-items:center;gap:2px;text-decoration:none;font-size:14px;font-weight:600;color:var(--leise);padding:6px;border-radius:14px}#leiste .ic{width:28px;height:28px}#leiste [aria-current]{color:var(--ink)}#leiste a[aria-current]:not(.plus) path{fill:var(--pink)}
+#leiste{position:fixed;inset:auto 0 0;z-index:5;display:grid;grid-template-columns:repeat(2,minmax(0,109px)) 78px repeat(2,minmax(0,109px));justify-content:center;align-items:center;background:var(--karte);border-top:3px solid var(--rand);padding:6px 4px calc(8px + env(safe-area-inset-bottom))}
+#leiste a{display:grid;justify-items:center;gap:2px;text-decoration:none;font-size:13px;font-weight:600;color:var(--leise);padding:6px 2px;border-radius:14px}#leiste .ic{width:28px;height:28px}#leiste [aria-current]{color:var(--ink)}#leiste a[aria-current]:not(.plus) path{fill:var(--pink)}
 #leiste .plus{width:68px;height:68px;border-radius:50%;background:var(--pink);border:3px solid var(--strich);color:var(--strich);place-content:center;margin:-34px auto 0;padding:0}#leiste .plus .ic{width:32px;height:32px}#leiste .plus:active{transform:scale(.92)}
 #meldung{position:fixed;inset:auto 14px calc(104px + env(safe-area-inset-bottom));z-index:6;max-width:484px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--grund);border-radius:18px;padding:6px 14px 6px 18px;animation:hoch .3s}#meldung span{padding:9px 0;overflow-wrap:anywhere}#meldung button{flex:none;min-height:44px;font-weight:600;text-decoration:underline}@keyframes hoch{from{transform:translateY(30px);opacity:0}}
 .party{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:9}.party div{position:absolute;top:-40px;animation:fall linear both}.party svg{display:block;overflow:visible}@keyframes fall{to{transform:translate(40px,115vh) rotate(560deg)}}
@@ -164,11 +183,11 @@ dialog{width:min(360px,calc(100vw - 32px));border:3px solid var(--rand);border-r
  & .l-bestimmt .brille{transform:translateY(3px) rotate(-3deg)}
  & .l-nervoes .brille{transform:translateY(40px) rotate(7deg)}
  & .l-panisch .brille{transform:translate(4px,-78px) rotate(-9deg)}& .l-panisch .brille path{stroke:#fff}& .g-froh>g{display:none}
- & :is(h1,h2,.marke,.wer>b,.bald b,.gitter b,.kacheln b,.stand b){font-family:"Archivo Narrow","Arial Narrow",Arial,sans-serif;font-weight:500;letter-spacing:-.035em;text-transform:lowercase;text-shadow:0 0 1.5px currentColor}
- & h1{font-size:46px;line-height:.95}& h2{font-size:32px}& .marke{font-size:28px}& .blase h1{font-size:clamp(27px,8vw,36px)}& .gross h1{font-size:60px}
+ & :is(h1,h2,h3,.marke,.wer>b,.bald b,.gitter b,.kacheln b,.stand b){font-family:"Archivo Narrow","Arial Narrow",Arial,sans-serif;font-weight:500;letter-spacing:-.035em;text-transform:lowercase;text-shadow:0 0 1.5px currentColor}
+ & h1{font-size:46px;line-height:.95}& .monatskopf h1{font-size:34px}& .monat i:not(.duengen){background:#0a0a0a;color:#8ace00}& .legende i.giessen{background:#0a0a0a}& .marke-art:not(.duengen){background:#0a0a0a;color:#8ace00}& .monat .heute b{color:#8ace00}& h2{font-size:32px}& .marke{font-size:28px}& .blase h1{font-size:clamp(27px,8vw,36px)}& .gross h1{font-size:60px}
  & :is(.wer>b,.gitter b,.stand b){font-size:27px;line-height:1}& :is(.bald b,.kacheln b,.themen b){font-size:23px}
  & :is(.haupt,.zweit,.gefahr,.wahl span,#leiste a,.blase p,#meldung){text-transform:lowercase}
- & :is(.haupt,.zweit,.gefahr,.rund,.blase,.feld,.buehne,.durst li,.treffer button,.gitter a,.stand li,.kacheln li,.ruhig,.hinweis,.giess,.balken,.thema,.punkt,.rahmen,.neufoto,.neubild,.vorschlaege,.wahl span,.plus,dialog,#meldung){border-radius:0}
+ & :is(.haupt,.zweit,.gefahr,.rund,.blase,.feld,.buehne,.durst li,.treffer button,.gitter a,.stand li,.kacheln li,.ruhig,.hinweis,.giess,.balken,.thema,.punkt,.rahmen,.neufoto,.neubild,.vorschlaege,.wahl span,.plus,dialog,#meldung,.monat button,.monat b,.monat i,.legende i,.marke-art,.reisen a,.zeile,.status,.zeiten span,.banner div){border-radius:0}
  & input:not([type=radio],[type=checkbox],[type=file]){border-radius:0}
  & .giess{background:#0a0a0a;color:#8ace00}& .giess.voll{background:#8ace00;color:#0a0a0a}& .bald .giess:not(.voll){background:none;color:inherit}
  & .gefahr{background:#fff;border:2.5px solid #0a0a0a}
