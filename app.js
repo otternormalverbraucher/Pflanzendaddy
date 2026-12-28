@@ -92,7 +92,7 @@ const ansichten = {
     const alle = k.alleAufgaben(daten.pflanzen), t = heute(), l = k.laune(daten.pflanzen, t);
     const durst = alle.filter((a) => a.faellig <= t && a.art === 'giessen'), hunger = alle.filter((a) => a.faellig <= t && a.art === 'duengen');
     const spaeter = alle.filter((a) => a.faellig > t).slice(0, 12);
-    const [titel, satz] = alle.length ? blase(l, durst.length, hunger.length, t) : ['Hey, Daddy!', 'Hier stehen bald deine Aufgaben.'];
+    const [titel, satz] = alle.length ? blase(l, durst.length, hunger.length, t, daten.thema) : ['Hey, Daddy!', 'Hier stehen bald deine Aufgaben.'];
     const liste = (name, a) => (a.length ? `<h2>${name}</h2><ul class="durst">${a.map(karte).join('')}</ul>` : '');
     return `<section class="held l-${l}"><div class="oben"><b class="marke">plant daddy</b><a href="#einstellungen" class="rund" aria-label="Einstellungen">${ic('rad')}</a></div>
       <div class="szene"><div class="blase"><h1>${titel}</h1><p>${satz}</p></div>${daddy()}</div></section>

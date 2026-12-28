@@ -20,7 +20,11 @@ export const ALLES_ERLEDIGT = [
 ];
 const ZAHL = ['', 'Eine Diva ist', 'Zwei Divas sind', 'Drei Divas sind', 'Vier Divas sind', 'Fünf Divas sind'];
 const divas = (n) => ZAHL[n] || `${n} Divas sind`;
-export function blase(laune, durstig, hungrig, tag) {
+/** Eigene Nachsätze je Theme. Fehlt eines, gelten die normalen Sprüche. */
+const SATZ = { brat: { froh: ['alle sind hydrated', 'ab in den club.'], bestimmt: 'kurz gießen, dann club.', nervoes: 'äh. wer hat die gießkanne?', panisch: 'musik aus! licht an!' } };
+export function blase(laune, durstig, hungrig, tag, thema) {
+  const eigen = SATZ[thema]?.[laune];
+  if (eigen) return laune === 'froh' ? eigen : [blase(laune, durstig, hungrig, tag)[0], eigen];
   if (laune === 'froh') return tagesspruch(ALLES_ERLEDIGT, tag);
   if (laune === 'panisch') return [durstig === 1 ? 'Hilfe! Deine Diva ist thirsty' : 'Hilfe! Alle sind thirsty', 'Das ist keine Übung!'];
   if (laune === 'nervoes') return [`${divas(durstig)} thirsty`, 'Ähm, Honey? Wo ist die Gießkanne?'];

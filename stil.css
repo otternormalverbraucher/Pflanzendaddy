@@ -5,13 +5,19 @@
  --tief:#1d5a40;--auf-tief:#fffaf0;--strich:#10201a;--auf-ton:#10201a;
  --gruen:#6fbe78;--pink:#ff6fa9;--terra:#dd7448;--gelb:#f6c453;
  --ton-0:#ffc4da;--ton-1:#f6c9ac;--ton-2:#cfe6c4;--ton-3:#fbe3a6;
- --held-froh:#6fbe78;--held-bestimmt:#ff6fa9;--held-nervoes:#f6c453;--held-panisch:#dd7448}
+ --haut:#ffe2c8;--held-froh:#6fbe78;--held-bestimmt:#ff6fa9;--held-nervoes:#f6c453;--held-panisch:#dd7448}
 [data-thema=dunkel]{color-scheme:dark;
  --grund:#14201b;--karte:#1f2f28;--ink:#fbf1df;--leise:#b9b6a2;--linie:#34463d;--rand:#e9dcc0;--spaet:#ffa37d;
  --tief:#8bd693;--auf-tief:#10201a;--strich:#10201a;--auf-ton:#10201a;
  --gruen:#69b572;--pink:#f0659c;--terra:#d9734a;--gelb:#e6b449;
  --ton-0:#cf8aa5;--ton-1:#cb9574;--ton-2:#8fb089;--ton-3:#cdb064;
- --held-froh:#4b9a5c;--held-bestimmt:#d9508a;--held-nervoes:#d29f34;--held-panisch:#c05f39}
+ --haut:#ffe2c8;--held-froh:#4b9a5c;--held-bestimmt:#d9508a;--held-nervoes:#d29f34;--held-panisch:#c05f39}
+[data-thema=brat]{color-scheme:light;
+ --grund:#8ace00;--karte:#fff;--ink:#0a0a0a;--leise:#263600;--linie:#6da300;--rand:#0a0a0a;--spaet:#8f0018;
+ --tief:#0a0a0a;--auf-tief:#8ace00;--strich:#0a0a0a;--auf-ton:#0a0a0a;
+ --gruen:#8ace00;--pink:#8ace00;--terra:#0a0a0a;--gelb:#d2d2d2;
+ --ton-0:#fff;--ton-1:#e6e6e6;--ton-2:#fff;--ton-3:#e6e6e6;
+ --haut:#fafafa;--held-froh:#8ace00;--held-bestimmt:#fff;--held-nervoes:#c4c4c4;--held-panisch:#ff4b33}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--grund);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--grund);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;transition:background .3s,color .3s}
@@ -141,3 +147,24 @@ dialog{width:min(360px,calc(100vw - 32px));border:3px solid var(--rand);border-r
 .rein .inhalt,.rein .blase{animation:rein .35s ease-out}@keyframes rein{from{transform:translateY(16px);opacity:0}}
 @media(max-width:350px){.szene{height:350px}.blase{width:58%;padding:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Theme „Brat“: mehr als Farben, daher eigene Formregeln */
+@font-face{font-family:"Archivo Narrow";font-weight:500;font-display:swap;src:url(schrift/archivo-narrow-500.woff2)}
+.brille{display:none;transition:transform .7s cubic-bezier(.3,1.5,.5,1)}
+:root[data-thema=brat]{
+ & .brille{display:block}
+ & .l-bestimmt .brille{transform:translateY(3px) rotate(-3deg)}
+ & .l-nervoes .brille{transform:translateY(40px) rotate(7deg)}
+ & .l-panisch .brille{transform:translate(4px,-78px) rotate(-9deg)}& .l-panisch .brille path{stroke:#fff}& .g-froh>g{display:none}
+ & :is(h1,h2,.marke,.wer>b,.bald b,.gitter b,.kacheln b,.stand b){font-family:"Archivo Narrow","Arial Narrow",Arial,sans-serif;font-weight:500;letter-spacing:-.035em;text-transform:lowercase;text-shadow:0 0 1.5px currentColor}
+ & h1{font-size:46px;line-height:.95}& h2{font-size:32px}& .marke{font-size:28px}& .blase h1{font-size:clamp(27px,8vw,36px)}& .gross h1{font-size:60px}
+ & :is(.wer>b,.gitter b,.stand b){font-size:27px;line-height:1}& :is(.bald b,.kacheln b,.themen b){font-size:23px}
+ & :is(.haupt,.zweit,.gefahr,.wahl span,#leiste a,.blase p,#meldung){text-transform:lowercase}
+ & :is(.haupt,.zweit,.gefahr,.rund,.blase,.feld,.buehne,.durst li,.treffer button,.gitter a,.stand li,.kacheln li,.ruhig,.hinweis,.giess,.balken,.thema,.punkt,.rahmen,.neufoto,.neubild,.vorschlaege,.wahl span,.plus,dialog,#meldung){border-radius:0}
+ & input:not([type=radio],[type=checkbox],[type=file]){border-radius:0}
+ & .giess{background:#0a0a0a;color:#8ace00}& .giess.voll{background:#8ace00;color:#0a0a0a}& .bald .giess:not(.voll){background:none;color:inherit}
+ & .gefahr{background:#fff;border:2.5px solid #0a0a0a}
+ & .daddy{--laub:#8ace00}& .l-froh .daddy{--laub:#fff}& .l-nervoes .daddy{--laub:#a4b45e}& .l-panisch .daddy{--laub:#8d8d8d}
+ & .l-froh .rumpf,& .l-froh .kopf{animation-duration:.9s}
+ & .regen{color:#0a0a0a}& .blass{filter:grayscale(1)}
+ & .mitfoto h1{text-shadow:0 0 1.5px #fff}
+}
