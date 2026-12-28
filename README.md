@@ -6,7 +6,7 @@ Private Web-App zur Pflanzenpflege für das iPhone. Kein Server, keine Kosten: P
 - `arten.js` eigene Pflegeliste. Giftangaben sind nicht mit einer Giftdatenbank abgeglichen.
 - `liste.js` Gießliste für die Urlaubshilfe als Bild und PDF
 - `app.js`, `speicher.js`, `sw.js` Oberfläche, Speicher, Offline-Betrieb
-- `kurzbefehl/` Kurzbefehl, der Termine in Apples „Erinnerungen“ einträgt (in Arbeit)
+- `kurzbefehl/` Kurzbefehl, der Termine in Apples „Erinnerungen“ einträgt (nur Probe; auf dem iPhone von Hand gebaut, Anleitung in der App)
 
 Tests: `node --test tests/kern.test.js` und `node tests/oberflaeche.cjs`.
 

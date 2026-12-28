@@ -10,8 +10,6 @@ import { lesen, schreiben } from './speicher.js';
 const NAME_KURZBEFEHL = 'Plant Daddy';
 /** Anklickbare Vorschau außerhalb der App: Einrichten und Aktualisieren werden nur gespielt. */
 const VORSCHAU = 'vorschau' in document.documentElement.dataset;
-/** Erst einschalten, wenn der Kurzbefehl auf einem iPhone geprüft ist. */
-const KURZBEFEHL_BEREIT = VORSCHAU || new URLSearchParams(location.search).has('kurzbefehl') || false;
 const inhalt = document.getElementById('inhalt');
 const leiste = document.getElementById('leiste');
 const meldung = document.getElementById('meldung');
@@ -34,6 +32,7 @@ const h = (s) => String(s ?? '').replace(/[&<>"']/g, (z) => `&#${z.charCodeAt(0)
 const sichern = () => schreiben({ daten });
 const pflanzeVon = (id) => daten.pflanzen.find((p) => p.id === id);
 const einst = () => ({ giessen: true, duengen: true, adhs: 'aus', ...daten.mitteilung, uhrzeit: daten.uhrzeit });
+const PROBE = `${k.MARKE} Hi Honey, es klappt`;
 const mitteilungAn = () => daten.kurzbefehl && !daten.mitteilung?.aus;
 const urlaube = () => daten.urlaube.filter((u) => !u.fertig);
 /** Der laufende oder nächste Urlaub. Beendete zählen erst nach der Rückfrage nicht mehr. */
@@ -94,7 +93,7 @@ const kopf = (titel, zurueck) => `${zurueck ? `<a class="zurueck" href="#${zurue
 const seite = (html) => `<div class="inhalt frei">${html}</div>`;
 
 function abgleichKasten() {
-  if (!KURZBEFEHL_BEREIT || !daten.kurzbefehl) return '';
+  if (!daten.kurzbefehl) return '';
   if (daten.unterwegs) return `<div class="hinweis"><p><strong>Hat es geklappt?</strong></p><p>Kurzbefehle sollte „Fertig“ gemeldet haben.</p><div class="stapel"><button class="haupt" data-tu="geklappt">Ja, alles gut</button><button class="zweit" data-tu="abgleichen">Noch einmal versuchen</button></div></div>`;
   if (aktuell()) return '';
   const t = heute(), nun = new Date(), rest = daten.gesendet?.zeilen.some((z) => { const zeit = z.split('|')[1]; return zeit.startsWith(t) && new Date(zeit.replace(' ', 'T')) > nun; });
@@ -336,12 +335,29 @@ const ansichten = {
       ${mitteilungAn() ? '<button class="zweit abstand" data-tu="ausschalten">Mitteilungen ausschalten</button>' : ''}`);
   },
 
+  /** Der Kurzbefehl wird von Hand gebaut: Eine fertige Datei müsste ein Mac signieren. */
   kurzbefehl() {
-    if (!KURZBEFEHL_BEREIT) return seite(`${kopf('Fast so weit', 'mitteilungen')}<p>Der letzte Baustein für Mitteilungen ist noch in Arbeit. Deine Auswahl ist schon gespeichert. Bis dahin zeigt dir „Heute“, was ansteht.</p>`);
-    return seite(`${kopf('Einmal einrichten', 'mitteilungen')}<p>Dauert etwa zwei Minuten. Danach erinnert dich dein iPhone über die App „Erinnerungen“.</p>
-      <ol class="schritte"><li><b>Helfer hinzufügen</b><span>Er heißt „${NAME_KURZBEFEHL}“ und trägt deine Termine ein. Den Namen bitte nicht ändern.</span><a class="zweit" href="${VORSCHAU ? '#kurzbefehl' : 'kurzbefehl/Plant-Daddy.shortcut'}" ${VORSCHAU ? '' : 'download'}>Helfer laden</a></li>
-      <li><b>Hierher zurückkommen</b><span>Öffne Plant Daddy wieder.</span></li><li><b>Ausprobieren</b><span>Fragt dein iPhone nach Erlaubnis, wähle „Immer erlauben“.</span></li></ol>
-      <button class="haupt" data-tu="eingerichtet">Fertig, jetzt einschalten</button>`);
+    const kopie = (text, name) => `<button class="zweit" data-tu="kopieren" data-text="${h(text)}">${name} kopieren</button>`, schritt = (titel, text, mehr = '') => `<li><b>${titel}</b><span>${text}</span>${mehr}</li>`;
+    return seite(`${kopf('Einmal einrichten', 'mitteilungen')}<p>Du baust in Apples App „Kurzbefehle“ einen kleinen Helfer, der deine Termine in „Erinnerungen“ einträgt. Das dauert etwa zehn Minuten und ist nur einmal nötig.</p>
+      <p class="tipp">Wechsle einfach zwischen den Apps hin und her. Je nach iOS heißt etwas leicht anders.</p>
+      <h2>Helfer anlegen</h2><ol class="schritte">
+      ${schritt('Neuer Kurzbefehl', 'Öffne „Kurzbefehle“ und tippe oben rechts auf +.')}
+      ${schritt('Name', `Tippe oben auf den Namen, dann „Umbenennen“. Er muss genau „${NAME_KURZBEFEHL}“ heißen.`, kopie(NAME_KURZBEFEHL, 'Namen'))}</ol>
+      <h2>Alte Erinnerungen aufräumen</h2><p>Die Bausteine findest du immer über „Aktionen suchen“ unten. Jeder neue kommt ans Ende.</p><ol class="schritte" start="3">
+      ${schritt('„Erinnerungen suchen“', 'Hinzufügen, dann „Filter hinzufügen“. Stelle ein: Titel, enthält, 🪴.', kopie(k.MARKE, 'Pflanze'))}
+      ${schritt('Kurz prüfen', 'Tippe unten auf ▶ und erlaube den Zugriff. Es darf jetzt keine Erinnerung gefunden werden. Tauchen welche auf, stimmt der Filter noch nicht.')}
+      ${schritt('„Erinnerungen entfernen“', 'Erst hinzufügen, wenn der Filter stimmt. Sonst löscht der Helfer auch deine anderen Erinnerungen.')}</ol>
+      <h2>Neue Termine lesen</h2><ol class="schritte" start="6">
+      ${schritt('„Text abgleichen“', 'Ins Feld für das Muster kommt der kopierte Code. Als Text wählst du die Variable „Kurzbefehleingabe“.', kopie(`${k.MARKE}.*`, 'Code'))}
+      ${schritt('„Mit jedem wiederholen“', 'Dort sollte „Übereinstimmungen“ stehen. Die nächsten fünf Bausteine müssen zwischen „Wiederholen“ und „Wiederholen beenden“ liegen. Zieh sie sonst dorthin.')}
+      ${schritt('„Text teilen“', 'Als Text „Wiederholungsobjekt“ wählen. Statt „Neue Zeilen“ nimmst du „Eigene“ und setzt den Strich ein.', kopie('|', 'Strich'))}
+      ${schritt('„Objekt aus Liste abrufen“', 'Auf „Letztes Objekt“ stellen. Das ist der Zeitpunkt.')}
+      ${schritt('„Daten aus Eingabe abrufen“', 'So stehen lassen. Gemeint sind Kalenderdaten.')}
+      ${schritt('Noch einmal „Objekt aus Liste abrufen“', '„Erstes Objekt“ lassen, aber als Liste „Geteilter Text“ wählen: Variable antippen, „Variable auswählen“, dann das Ergebnis von „Text teilen“.')}
+      ${schritt('„Neue Erinnerung hinzufügen“', 'Als Titel das letzte „Objekt aus Liste“. Tippe auf „Kein Hinweis“, wähle „Hinweis“ und setze als Uhrzeit die Variable „Daten“ ein.')}</ol>
+      <h2>Ausprobieren</h2><p>Speichere mit „Fertig“ und komm hierher zurück. Der Probelauf schickt dir eine Mitteilung in zwei Minuten. Fragt dein iPhone nach Erlaubnis, wähle „Immer erlauben“.</p>
+      <div class="stapel"><button class="zweit" data-tu="probelauf">${ic('glocke')}Probelauf starten</button><button class="haupt" data-tu="eingerichtet">Kam an, jetzt einschalten</button></div>
+      <p class="tipp">Nichts gekommen? Schau in „Erinnerungen“, ob dort „${h(PROBE)}“ steht und zu welcher Uhrzeit.</p>`);
   },
 
   start() {
@@ -483,6 +499,7 @@ async function abhaken(pflanzen, art) {
   zeichenuhr = setTimeout(() => { inhalt.querySelectorAll('.durst .voll').forEach((b) => b.closest('li').classList.add('fort')); zeichenuhr = setTimeout(abgefangen(fertig), RUHE() ? 0 : 380); }, RUHE() ? 150 : 1200);
 }
 
+const starteKurzbefehl = (l) => { location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(NAME_KURZBEFEHL)}&input=text&text=${encodeURIComponent(l.join('\n') || 'leer')}`; };
 const tun = {
   erledigt({ id, art }, knopf) { return knopf.classList.contains('voll') ? undefined : abhaken([pflanzeVon(id)], art); },
   async alleGiessen({ ids }, knopf) {
@@ -552,6 +569,12 @@ const tun = {
     daten.mitteilung = { ...daten.mitteilung, aus: false }; await sichern(); return tun.abgleichen();
   },
   async ausschalten() { daten.mitteilung = { ...daten.mitteilung, aus: true }; await sichern(); return tun.abgleichen(); },
+  probelauf() {
+    const z = new Date(Date.now() + 2 * 60000), zwei = (n) => String(n).padStart(2, '0');
+    if (VORSCHAU) return sagen('In der Vorschau passiert hier nichts.');
+    starteKurzbefehl([`${PROBE}|${k.tagVon(z)} ${zwei(z.getHours())}:${zwei(z.getMinutes())}`]);
+  },
+  async kopieren({ text }) { try { await navigator.clipboard.writeText(text); sagen('Kopiert. Jetzt in „Kurzbefehle“ einsetzen.'); } catch { sagen(`Kopieren ging nicht. Bitte abtippen: ${text}`); } },
   async eingerichtet() { daten.kurzbefehl = true; daten.mitteilung = { ...daten.mitteilung, aus: false }; await sichern(); gehe('mitteilungen'); return tun.abgleichen(); },
   /** Der Kurzbefehl löscht alle bisherigen 🪴-Erinnerungen und legt je Zeile „Titel|Zeitpunkt“ eine neue an. */
   async abgleichen() {
@@ -559,7 +582,7 @@ const tun = {
     daten.unterwegs = { zeilen: l, bis: k.plus(heute(), VORRAT) };
     if (VORSCHAU) return tun.geklappt();
     await sichern(); await zeigen();
-    location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(NAME_KURZBEFEHL)}&input=text&text=${encodeURIComponent(l.join('\n') || 'leer')}`;
+    starteKurzbefehl(l);
   },
   async geklappt() { daten.gesendet = daten.unterwegs; delete daten.unterwegs; await sichern(); await zeigen(); sagen(mitteilungAn() ? 'Dein iPhone ist auf dem neuesten Stand.' : 'Mitteilungen sind aus.'); },
   async sicherung() {

@@ -4,8 +4,8 @@ const wurzel = path.join(__dirname, '..'), ordner = process.argv[2], typ = { '.h
 const server = http.createServer((q, r) => { let p = q.url.split('?')[0]; if (p === '/') p = '/index.html'; const f = path.join(wurzel, p); if (!f.startsWith(wurzel) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': typ[path.extname(f)] || 'text/plain' }); r.end(fs.readFileSync(f)); });
 (async () => {
   await new Promise((ok) => server.listen(0, ok));
-  const url = `http://localhost:${server.address().port}/?kurzbefehl`, b = await chromium.launch(), fehler = [];
-  const s = await (await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-DE', timezoneId: 'Europe/Berlin', serviceWorkers: 'block' })).newPage(); s.setDefaultTimeout(6000);
+  const url = `http://localhost:${server.address().port}/`, b = await chromium.launch(), fehler = [];
+  const s = await (await b.newContext({ permissions: ['clipboard-read', 'clipboard-write'],  viewport: { width: 390, height: 844 }, locale: 'de-DE', timezoneId: 'Europe/Berlin', serviceWorkers: 'block' })).newPage(); s.setDefaultTimeout(6000);
   s.on('pageerror', (e) => fehler.push(e.message)); s.on('console', (m) => m.type() === 'error' && fehler.push(m.text()));
   let nr = 0; const foto = async (n, ganz = false) => { await s.waitForTimeout(400); if (ordner) await s.screenshot({ path: `${ordner}/${++nr}-${n}.png`, fullPage: ganz }); assert.ok(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${n} läuft seitlich über`); };
   const text = (t) => s.getByText(t).first().waitFor();
@@ -32,7 +32,7 @@ const server = http.createServer((q, r) => { let p = q.url.split('?')[0]; if (p 
   await s.goto(url + '#heute'); await s.click('[aria-label="Mitteilungen, aus"]'); await foto('mitteilungen-aus', true); await wahl('zeit', '08:00'); await wahl('adhs', 'sanft'); assert.equal(await s.locator('.banner li').count(), 3);
   await wahl('adhs', 'stark'); assert.equal(await s.locator('.banner li').count(), 6); await wahl('zeit', 'eigen'); await s.fill('#uhrzeit', '18:30'); await text('18:30 Uhr'); await wahl('zeit', '18:00'); assert.ok(await s.locator('#eigenezeit').isHidden());
   d = await db('lies'); assert.equal(d.uhrzeit, '18:00'); assert.equal(d.mitteilung.adhs, 'stark');
-  await s.click('text=Mitteilungen einschalten'); await foto('einrichten'); await s.click('text=Fertig, jetzt einschalten'); await s.click('text=Ja, alles gut'); await text('Mitteilungen sind an'); await wahl('zeit', '08:00'); await text('Deine Termine haben sich geändert'); await foto('mitteilungen-an', true);
+  await s.click('text=Mitteilungen einschalten'); await foto('einrichten', true); await s.locator('[data-tu=kopieren]').nth(2).click(); assert.equal(await s.evaluate(() => navigator.clipboard.readText()), '🪴.*'); await text('Kopiert.'); await s.click('text=Probelauf starten'); assert.equal((await db('lies')).kurzbefehl, false); await s.click('text=Kam an, jetzt einschalten'); await s.click('text=Ja, alles gut'); await text('Mitteilungen sind an'); await wahl('zeit', '08:00'); await text('Deine Termine haben sich geändert'); await foto('mitteilungen-an', true);
   await s.uncheck('#m-giessen'); await s.uncheck('#m-duengen'); await text('Wähle oben aus'); await s.check('#m-giessen');
   // Was das iPhone bekommt: eine Zeile je Mitteilung, nie doppelt
   const link = s.waitForRequest((r) => r.url().startsWith('shortcuts:'), { timeout: 1500 }).catch(() => null); await s.click('text=Mitteilungen aktualisieren'); await link; d = await db('lies'); const z = d.unterwegs.zeilen; assert.ok(z.length > 3 && z.every((x) => /^🪴 [^|]+\|\d{4}-\d\d-\d\d \d\d:\d\d$/.test(x)), z[0]); assert.equal(new Set(z.map((x) => x.split('|')[1])).size, z.length);

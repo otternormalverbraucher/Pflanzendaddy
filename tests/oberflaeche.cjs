@@ -5,7 +5,7 @@ const typ = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css'
 const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(wurzel, p); if (!f.startsWith(wurzel) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': typ[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 (async () => {
   await new Promise((ok) => server.listen(0, ok));
-  const url = `http://localhost:${server.address().port}/?kurzbefehl`;
+  const url = `http://localhost:${server.address().port}/`;
   const b = await chromium.launch();
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, locale: 'de-DE', timezoneId: 'Europe/Berlin', colorScheme: process.env.DUNKEL ? 'dark' : 'light', serviceWorkers: 'block' });
   const s = await c.newPage(); s.setDefaultTimeout(5000);
