@@ -1,11 +1,15 @@
 name: Kurzbefehl-Probe
-# Vorübergehend: alle 30 Minuten, bis ein Mac frei war. Danach wird der Zeitplan wieder entfernt.
+# Vorübergehend: Jeder Versuch startet den nächsten, bis ein Mac frei war oder die Frist um ist. Der Zeitplan ist nur die Reserve.
 on:
   schedule:
     - cron: "7,37 * * * *"
   workflow_dispatch:
   push:
+    branches: [main]
     paths: ["kurzbefehl/**", ".github/workflows/probe.yml"]
+concurrency:
+  group: probe
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -16,6 +20,34 @@ jobs:
         mac: [macos-26, macos-26-intel, macos-15, macos-15-intel]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 8
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - run: python3 kurzbefehl/probe.py
+      - name: Signierte Datei auf eigenem Zweig ablegen
+        run: |
+          test -s Plant-Daddy.shortcut
+          git checkout -q --orphan "signiert-${{ matrix.mac }}"
+          git rm -rfq --cached .
+          git add -f Plant-Daddy.shortcut
+          git -c user.name=probe -c user.email=probe@users.noreply.github.com commit -qm "Signierter Kurzbefehl"
+          git push -qf origin HEAD
+  weiter:
+    needs: probe
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          macs=$(gh api "repos/$GH_REPO/actions/runs/${{ github.run_id }}/jobs" --jq '[.jobs[] | select((.name | startswith("probe")) and (.runner_name // "") != "")] | length')
+          echo "::notice title=macs::$macs"
+          if [ "$macs" != 0 ]; then echo "Ein Mac war da."; exit 0; fi
+          if [ "$(date -u +%s)" -ge "$(date -u -d '2026-12-29T12:00:00Z' +%s)" ]; then echo "Frist um."; exit 0; fi
+          sleep 60
+          gh workflow run probe.yml --ref main
