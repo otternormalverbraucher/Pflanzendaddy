@@ -1,0 +1,366 @@
+import * as k from './kern.js';
+import { GRUPPEN } from './arten.js';
+import { lesen, schreiben } from './speicher.js';
+
+const NAME_KURZBEFEHL = 'Pflanzendaddy';
+/** Erst einschalten, wenn kurzbefehl/Pflanzendaddy.shortcut vorhanden und auf einem iPhone geprüft ist. */
+const KURZBEFEHL_BEREIT = new URLSearchParams(location.search).has('kurzbefehl') || false;
+const inhalt = document.getElementById('inhalt');
+const leiste = document.getElementById('leiste');
+const meldung = document.getElementById('meldung');
+const installiert = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+/** daten: pflanzen, uhrzeit, gesendet (Stand der Erinnerungen), kurzbefehl (eingerichtet?). Fotos liegen einzeln. */
+let daten;
+let schluessel = '';
+let neu = null; // laufende Eingabe einer neuen Pflanze
+let wartetAufRueckkehr = false;
+let meldungsuhr;
+
+const heute = () => k.tagVon(new Date());
+const h = (s) => String(s ?? '').replace(/[&<>"']/g, (z) => `&#${z.charCodeAt(0)};`);
+const sichern = () => schreiben({ daten });
+const pflanzeVon = (id) => daten.pflanzen.find((p) => p.id === id);
+const aktuell = () => daten.gesendet === k.stand(daten.pflanzen, daten.uhrzeit);
+
+function sagen(text, knopf, tu) {
+  clearTimeout(meldungsuhr);
+  meldung.innerHTML = `<span>${h(text)}</span>${knopf ? `<button>${h(knopf)}</button>` : ''}`;
+  if (knopf) meldung.querySelector('button').onclick = () => { meldung.hidden = true; tu(); };
+  meldung.hidden = false;
+  meldungsuhr = setTimeout(() => { meldung.hidden = true; }, knopf ? 8000 : 5000);
+}
+
+// ---------- Bausteine ----------
+const bild = (p) => (p.vorschau ? `<img class="bild" src="${h(p.vorschau)}" alt="">` : '<span class="bild" aria-hidden="true">🪴</span>');
+
+function wann(tag) {
+  const n = k.abstandTage(heute(), tag);
+  if (n < -1) return `Seit ${-n} Tagen fällig`;
+  if (n === -1) return 'Seit gestern fällig';
+  if (n === 0) return 'Heute';
+  if (n === 1) return 'Morgen';
+  if (n < 7) return `In ${n} Tagen`;
+  return datum(tag);
+}
+const datum = (tag) => new Date(`${tag}T12:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
+
+function aufgabe(a, mitBild = true) {
+  const text = mitBild ? `${k.pflanzenname(a.p)} ${k.VERB[a.art]}` : k.TITEL[a.art];
+  const mitte = `<strong>${h(text)}</strong><small class="${a.faellig < heute() ? 'spaet' : ''}">${wann(a.faellig)}</small>`;
+  return `<div class="zeile">${mitBild ? bild(a.p) : ''}
+    ${mitBild ? `<a class="mitte" href="#pflanze/${a.p.id}">${mitte}</a>` : `<div class="mitte">${mitte}</div>`}
+    <button class="haken" data-tu="erledigt" data-id="${a.p.id}" data-art="${a.art}" aria-label="${h(k.pflanzenname(a.p))} ${k.VERB[a.art]}: erledigt"></button></div>`;
+}
+
+const kopf = (titel, zurueck, rechts = '') => `${zurueck ? `<a class="knopf schlicht" href="#${zurueck}">‹ Zurück</a>` : ''}<header><h1>${h(titel)}</h1>${rechts}</header>`;
+const zahnrad = '<a class="knopf schlicht" href="#einstellungen">Einstellungen</a>';
+
+function abgleichKasten() {
+  if (!daten.pflanzen.length && !daten.gesendet) return '';
+  if (!daten.kurzbefehl) return !KURZBEFEHL_BEREIT ? '' : `<div class="hinweis"><p><strong>Noch keine Mitteilungen</strong></p><p>Damit dein iPhone dich ans Gießen erinnert, richte einmal den Kurzbefehl ein.</p><div class="stapel"><a class="knopf haupt" href="#kurzbefehl">Mitteilungen einrichten</a></div></div>`;
+  if (wartetAufRueckkehr) return `<div class="hinweis"><p><strong>Kurzbefehl gelaufen?</strong></p><p>Übernimm jetzt, was du in „Erinnerungen“ abgehakt hast. Tippe danach auf „Einsetzen“.</p><div class="stapel"><button class="haupt" data-tu="uebernehmen">Haken übernehmen</button><button class="schlicht" data-tu="abgleichen">Kurzbefehl noch einmal starten</button></div></div>`;
+  if (!aktuell()) return `<div class="hinweis"><p><strong>Erinnerungen sind nicht aktuell</strong></p><p>Gleiche ab, damit die Mitteilungen zu deinen Terminen passen.</p><div class="stapel"><button class="haupt" data-tu="abgleichen">Jetzt abgleichen</button></div></div>`;
+  return '';
+}
+
+// ---------- Ansichten ----------
+const ansichten = {
+  heute() {
+    const alle = k.alleAufgaben(daten.pflanzen);
+    if (!alle.length) return `${kopf('Heute', '', zahnrad)}${abgleichKasten()}<div class="leer"><p>Hier stehen bald deine Aufgaben. Lege zuerst eine Pflanze an.</p><a class="knopf haupt" href="#neu">Pflanze hinzufügen</a></div>`;
+    const dran = alle.filter((a) => a.faellig <= heute()), spaeter = alle.filter((a) => a.faellig > heute()).slice(0, 12);
+    return `${kopf('Heute', '', zahnrad)}${abgleichKasten()}
+      <h2>Jetzt dran</h2>${dran.length ? `<div class="liste">${dran.map((a) => aufgabe(a)).join('')}</div>` : '<p class="leise">Alles versorgt.</p>'}
+      ${spaeter.length ? `<h2>Demnächst</h2><div class="liste">${spaeter.map((a) => aufgabe(a)).join('')}</div>` : ''}`;
+  },
+
+  pflanzen() {
+    const p = daten.pflanzen;
+    return `${kopf('Pflanzen', '', '<a class="knopf haupt" href="#neu">Hinzufügen</a>')}
+      ${p.length ? `<div class="gitter">${p.map((x) => `<a href="#pflanze/${x.id}">${bild(x)}<strong>${h(k.pflanzenname(x))}</strong><small>${h(x.deutsch)}, ${ort(x.standort)}</small></a>`).join('')}</div>`
+        : '<p class="leer">Noch keine Pflanzen. Fotografiere deine erste, um Pflegetipps und Termine zu bekommen.</p>'}`;
+  },
+
+  async pflanze(id) {
+    const p = pflanzeVon(id);
+    if (!p) return `${kopf('Nicht gefunden', 'pflanzen')}<p>Diese Pflanze gibt es nicht mehr.</p>`;
+    const foto = await lesen(`foto-${id}`);
+    const profil = k.profil(p.art, p.gattung, p.familie), g = GRUPPEN[profil.gruppe];
+    const tipp = (t, x) => `<div><small>${t}</small>${h(x)}</div>`;
+    return `${kopf(k.pflanzenname(p), 'pflanzen')}
+      ${foto ? `<img class="gross" src="${h(foto)}" alt="Foto von ${h(k.pflanzenname(p))}">` : ''}
+      <p>${h(p.deutsch)}${p.art !== p.deutsch ? `<br><i class="leise">${h(p.art)}</i>` : ''}</p>
+      <h2>Aufgaben</h2><div class="liste">${k.alleAufgaben([p]).map((a) => aufgabe(a, false)).join('')}</div>
+      <h2>Pflege</h2><div class="liste">${tipp('Licht', g.licht)}${tipp('Wasser', g.wasser + (p.standort === 'draussen' ? ' Hat es gründlich geregnet, einfach abhaken.' : ''))}${tipp('Dünger', g.duenger)}${tipp('Temperatur', g.temperatur)}</div>
+      <p><small>${profil.herkunft}. Richtwerte, die Erde fühlen ist immer besser.</small></p>
+      <h2>Giftigkeit</h2><div class="liste">${tipp('Haustiere', k.GIFT[profil.tiere])}${tipp('Kinder', k.GIFT[profil.kinder])}${profil.hinweis ? tipp('Hinweis', profil.hinweis) : ''}<a href="tel:03019240">Giftnotruf anrufen: 030 19240</a></div>
+      <p><small>Richtwerte, nicht mit einer Giftdatenbank abgeglichen. Halte Pflanzen im Zweifel von Kindern und Tieren fern. Im Notfall sofort den Giftnotruf, 112 oder die Tierarztpraxis anrufen.</small></p>
+      <h2>Bearbeiten</h2><div class="stapel">
+        <label class="feld">Spitzname<input id="spitzname" data-id="${id}" value="${h(p.spitzname)}" placeholder="${h(p.deutsch)}" maxlength="60"></label>
+        ${standortwahl(p.standort, id)}
+        <button class="gefahr" data-tu="loeschen" data-id="${id}">Pflanze löschen</button></div>
+      ${p.verlauf.length ? `<h2>Verlauf</h2><div class="liste">${p.verlauf.slice(0, 10).map((v) => `<div class="zeile"><span class="mitte">${k.TITEL[v.art]}</span><small>${datum(v.tag)}</small></div>`).join('')}</div>` : ''}`;
+  },
+
+  neu() {
+    neu ??= { foto: null, treffer: null, fehler: '', sucht: false, hand: false, wahl: null, spitzname: '', standort: 'drinnen', gegossen: false };
+    const foto = neu.foto ? `<img class="gross" src="${neu.foto}" alt="Foto deiner Pflanze">` : '';
+    if (neu.wahl) return `${kopf('Fast fertig', 'neu-abbrechen')}${foto}
+      <p><strong>${h(neu.wahl.deutsch)}</strong>${neu.wahl.art !== neu.wahl.deutsch ? `<br><i class="leise">${h(neu.wahl.art)}</i>` : ''}</p>
+      <div class="stapel"><label class="feld">Spitzname (optional)<input id="neu-spitzname" value="${h(neu.spitzname)}" maxlength="60"></label>
+      ${standortwahl(neu.standort)}
+      <label class="kasten">Heute schon gegossen<input type="checkbox" id="gegossen" ${neu.gegossen ? 'checked' : ''}></label>
+      <button class="haupt" data-tu="anlegen">Pflanze speichern</button><button class="schlicht" data-tu="andere">Andere Pflanze wählen</button></div>
+      <p><small>Die Termine richten sich automatisch nach Art, Standort und Jahreszeit.</small></p>`;
+    return `${kopf('Neue Pflanze', 'neu-abbrechen')}${foto}
+      ${neu.sucht ? '<p role="status">Pflanze wird erkannt …</p>' : `
+      ${neu.fehler ? `<div class="hinweis warnung"><p>${h(neu.fehler)}</p></div>` : ''}
+      ${neu.treffer && !neu.hand ? `<h2>Welche ist es?</h2><div class="liste">${neu.treffer.map((t, i) => `<button class="zeile" data-tu="treffer" data-nr="${i}">${t.bild ? `<img class="bild" src="${h(t.bild)}" alt="">` : '<span class="bild" aria-hidden="true">🌿</span>'}<span class="mitte"><strong>${h(t.deutsch)}</strong><small><i>${h(t.art)}</i></small>${t.quelle ? `<small>Bild: ${h(t.quelle)}</small>` : ''}</span><b>${t.prozent}</b></button>`).join('')}</div>
+        <p><small>Erkennung durch <a href="https://plantnet.org" target="_blank" rel="noopener">Pl@ntNet</a></small></p>` : ''}
+      <div class="stapel"><label><input type="file" id="fotowahl" accept="image/*"><span class="knopf breit ${neu.foto ? '' : 'haupt'}">${neu.foto ? 'Anderes Foto' : 'Foto machen oder auswählen'}</span></label>
+      ${neu.hand ? `<label class="feld">Name der Pflanze<input id="name" autocomplete="off" autocorrect="off" placeholder="Zum Beispiel Monstera" value="${h(neu.text || '')}"></label><div id="vorschlaege">${vorschlaege(neu.text)}</div>`
+        : `<button data-tu="hand">${neu.treffer ? 'Keine davon, von Hand eintragen' : 'Von Hand eintragen'}</button>`}</div>
+      ${neu.foto ? '' : '<p><small>Am besten ein einzelnes Blatt oder eine Blüte, scharf und bei gutem Licht. Das Foto geht ohne Aufnahmeort zur Erkennung an Pl@ntNet.</small></p>'}`}`;
+  },
+
+  'neu-abbrechen'() { neu = null; location.replace('#pflanzen'); return ''; },
+
+  einstellungen() {
+    return `${kopf('Einstellungen', 'heute')}
+      <h2>Mitteilungen</h2><div class="stapel"><label class="feld">Uhrzeit<input type="time" id="uhrzeit" value="${daten.uhrzeit}" required></label>
+        ${daten.kurzbefehl ? '<button data-tu="abgleichen">Jetzt abgleichen</button>' : ''}<a class="knopf" href="#kurzbefehl">Mitteilungen ${daten.kurzbefehl ? 'noch einmal ' : ''}einrichten</a></div>
+      <h2>Fotoerkennung</h2><div class="stapel"><label class="feld">Schlüssel von Pl@ntNet<input id="schluessel" type="password" autocomplete="off" value="${h(schluessel)}"></label></div>
+      <p><small>${schluessel ? 'Gespeichert, nur auf diesem iPhone.' : 'Kostenlos: Konto bei <a href="https://my.plantnet.org" target="_blank" rel="noopener">my.plantnet.org</a> anlegen, „API key“ kopieren und hier einsetzen.'}</small></p>
+      <h2>Sicherung</h2><p>Die Pflanzen liegen nur auf diesem iPhone. Wird die App vom Home-Bildschirm gelöscht, sind sie weg. Lege ab und zu eine Sicherung in „Dateien“ ab.</p>
+      <div class="stapel"><button data-tu="sicherung">Sicherung erstellen</button><label><input type="file" id="wiederherstellen" accept=".json,application/json"><span class="knopf breit">Sicherung einlesen</span></label></div>
+      <p><small>${daten.sicherung ? `Letzte Sicherung: ${datum(daten.sicherung)}.` : 'Noch keine Sicherung.'}</small></p>`;
+  },
+
+  kurzbefehl() {
+    if (!KURZBEFEHL_BEREIT) return `${kopf('Mitteilungen einrichten', 'heute')}<p>Der Kurzbefehl für Mitteilungen ist noch in Arbeit. Bis dahin zeigt dir „Heute“, was ansteht.</p>`;
+    return `${kopf('Mitteilungen einrichten', 'heute')}
+      <p>Eine Web-App kann sich nicht selbst melden. Ein Kurzbefehl trägt deine Termine deshalb in Apples „Erinnerungen“ ein, und die melden sich dann.</p>
+      <ol><li><a class="knopf" href="kurzbefehl/Pflanzendaddy.shortcut" download>Kurzbefehl laden</a><br>Danach „Kurzbefehl hinzufügen“ wählen. Der Name muss „${NAME_KURZBEFEHL}“ bleiben.</li>
+      <li>Komm hierher zurück und tippe auf „Fertig, jetzt testen“.</li><li>Fragt das iPhone nach Erlaubnis, wähle immer „Immer erlauben“.</li></ol>
+      <button class="haupt breit" data-tu="eingerichtet">Fertig, jetzt testen</button>`;
+  },
+
+  start() {
+    if (!installiert && !daten.ohneInstallation) return `<img class="symbol" src="bilder/icon-192.png" width="96" height="96" alt="">
+      <h1>Pflanzendaddy auf deinen Home-Bildschirm</h1><p class="leise">So bleiben deine Pflanzen gespeichert, und die App öffnet sich wie jede andere.</p>
+      <ol><li>Tippe in Safari auf das Teilen-Symbol. Je nach iOS steckt es hinter den drei Punkten.</li><li>Wähle „Zum Home-Bildschirm“ und dann „Hinzufügen“.</li><li>Öffne Pflanzendaddy ab jetzt über das neue Symbol.</li></ol>
+      <button class="schlicht breit" data-tu="ohne-installation">Nur kurz hier im Browser ansehen</button>`;
+    return `<img class="symbol" src="bilder/icon-192.png" width="96" height="96" alt="">
+      <h1>Deine Pflanzen, rechtzeitig versorgt</h1><p class="leise">Foto machen, Pflanze bestätigen, fertig. Um die Termine kümmert sich Pflanzendaddy.</p>
+      <div class="stapel"><label class="feld">Schlüssel von Pl@ntNet für die Fotoerkennung<input id="start-schluessel" type="password" autocomplete="off"></label>
+      <small>Kostenlos: Konto bei <a href="https://my.plantnet.org" target="_blank" rel="noopener">my.plantnet.org</a> anlegen, „API key“ kopieren und hier einsetzen. Das geht auch später in den Einstellungen.</small>
+      <button class="haupt" data-tu="loslegen">Loslegen</button></div>`;
+  },
+};
+
+const ort = (s) => (s === 'draussen' ? 'draußen' : 'drinnen');
+const standortwahl = (wert, id = '') => `<fieldset><legend>Standort</legend><div class="wahl">${['drinnen', 'draussen'].map((s) => `<label><input type="radio" name="standort" data-id="${id}" value="${s}" ${s === wert ? 'checked' : ''}><span>${s === 'drinnen' ? 'Drinnen' : 'Draußen'}</span></label>`).join('')}</div></fieldset>`;
+
+function vorschlaege(text) {
+  const eigene = (text || '').trim();
+  const zeilen = k.suche(eigene).map((e) => ({ art: e.namen[0].replace(' *', ''), deutsch: e.deutsch }));
+  return zeilen.length || eigene.length > 1 ? `<div class="liste">${zeilen.map((z) => `<button class="zeile" data-tu="vorschlag" data-art="${h(z.art)}" data-deutsch="${h(z.deutsch)}"><span class="mitte"><strong>${h(z.deutsch)}</strong><small><i>${h(z.art)}</i></small></span></button>`).join('')}
+    ${eigene.length > 1 ? `<button class="zeile" data-tu="vorschlag" data-art="${h(eigene)}" data-deutsch="${h(eigene)}">„${h(eigene)}“ so übernehmen</button>` : ''}</div>` : '';
+}
+
+let letzteAdresse = null;
+async function zeigen() {
+  const [name, id] = (location.hash.slice(1) || 'heute').split('/');
+  const ziel = daten.gestartet ? (ansichten[name] && name !== 'start' ? name : 'heute') : 'start';
+  const html = await ansichten[ziel](id);
+  if (!html) return;
+  inhalt.innerHTML = html;
+  leiste.hidden = !daten.gestartet;
+  for (const a of leiste.children) {
+    const hier = a.hash === `#${ziel}` || (a.hash === '#pflanzen' && ['pflanze', 'neu'].includes(ziel));
+    hier ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  }
+  if (letzteAdresse !== location.hash) { scrollTo(0, 0); letzteAdresse = location.hash; }
+}
+const gehe = (z) => { if (location.hash === `#${z}`) return zeigen(); location.hash = z; };
+
+// ---------- Fotos und Erkennung ----------
+const alsBild = (datei) => new Promise((ok, fehler) => {
+  const url = URL.createObjectURL(datei), b = new Image();
+  b.onload = () => { URL.revokeObjectURL(url); ok(b); };
+  b.onerror = () => { URL.revokeObjectURL(url); fehler(new Error('Das Foto konnte nicht gelesen werden.')); };
+  b.src = url;
+});
+/** Neu gezeichnet enthält das Bild weder Aufnahmeort noch andere Fotodaten. */
+function verkleinern(b, kante) {
+  const f = Math.min(1, kante / Math.max(b.naturalWidth, b.naturalHeight)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(b.naturalWidth * f)); c.height = Math.max(1, Math.round(b.naturalHeight * f));
+  c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+  return c;
+}
+
+async function fotoVerarbeiten(datei) {
+  const lauf = neu;
+  Object.assign(lauf, { treffer: null, fehler: '', sucht: true, hand: false, wahl: null });
+  try {
+    const b = await alsBild(datei), c = verkleinern(b, 1280);
+    lauf.foto = c.toDataURL('image/jpeg', 0.82);
+    lauf.vorschau = verkleinern(b, 360).toDataURL('image/jpeg', 0.75);
+    if (neu === lauf) zeigen();
+    lauf.treffer = await erkennen(await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.85)));
+  } catch (e) { lauf.fehler = e.message; lauf.hand = true; }
+  lauf.sucht = false;
+  if (neu === lauf && location.hash === '#neu') zeigen();
+}
+
+async function erkennen(jpeg) {
+  if (!schluessel) throw new Error('Für die Fotoerkennung fehlt noch der Schlüssel von Pl@ntNet. Trage ihn in den Einstellungen ein oder gib die Pflanze von Hand ein.');
+  const formular = new FormData();
+  formular.append('organs', 'auto');
+  formular.append('images', jpeg, 'pflanze.jpg');
+  const frage = new URLSearchParams({ lang: 'de', 'nb-results': '5', 'include-related-images': 'true', 'api-key': schluessel });
+  let antwort;
+  try { antwort = await fetch(`https://my-api.plantnet.org/v2/identify/all?${frage}`, { method: 'POST', body: formular, signal: AbortSignal.timeout(40000) }); } catch {
+    throw new Error('Keine Verbindung zu Pl@ntNet. Prüfe dein Internet oder gib die Pflanze von Hand ein. Klappt es nie, muss bei Pl@ntNet eventuell die Adresse dieser App erlaubt werden.');
+  }
+  const texte = { 401: 'Pl@ntNet lehnt den Schlüssel ab. Prüfe ihn in den Einstellungen.', 403: 'Pl@ntNet erlaubt den Schlüssel hier nicht. Gib bei my.plantnet.org die Adresse dieser App frei.', 404: 'Keine passende Pflanze gefunden. Versuche ein schärferes Foto von Blatt oder Blüte.', 429: 'Das kostenlose Tageskontingent ist aufgebraucht. Morgen geht es weiter.' };
+  if (!antwort.ok) throw new Error(texte[antwort.status] || 'Pl@ntNet ist gerade nicht erreichbar. Versuche es später noch einmal.');
+  const { results = [] } = await antwort.json();
+  if (!results.length) throw new Error(texte[404]);
+  return results.slice(0, 5).map(({ score, species: s, images }) => {
+    const art = s.scientificNameWithoutAuthor, profil = k.profil(art);
+    return {
+      art, deutsch: (profil.stufe === 'art' && profil.deutsch) || s.commonNames?.[0] || profil.deutsch || art,
+      gattung: s.genus?.scientificNameWithoutAuthor || '', familie: s.family?.scientificNameWithoutAuthor || '',
+      prozent: score < 0.01 ? 'unter 1\u00a0%' : `${Math.round(score * 100)}\u00a0%`, bild: images?.[0]?.url?.s || '', quelle: images?.[0]?.citation || '',
+    };
+  });
+}
+
+// ---------- Handlungen ----------
+const tun = {
+  async erledigt({ id, art }) {
+    const p = pflanzeVon(id), vorher = { ...p.aufgaben[art] };
+    k.erledigen(p, art, heute());
+    await sichern(); zeigen();
+    sagen(`${k.pflanzenname(p)}: ${k.TITEL[art]} erledigt`, 'Rückgängig', async () => { if (pflanzeVon(id)) { k.rueckgaengig(p, art, vorher); await sichern(); zeigen(); } });
+  },
+  hand() { neu.hand = true; zeigen().then(() => document.getElementById('name')?.focus()); },
+  treffer({ nr }) { neu.wahl = neu.treffer[nr]; zeigen(); },
+  vorschlag({ art, deutsch }) { neu.wahl = { art, deutsch, gattung: '', familie: '' }; zeigen(); },
+  andere() { neu.wahl = null; zeigen(); },
+  async anlegen(_, knopf) {
+    knopf.disabled = true;
+    const { wahl } = neu, id = [...crypto.getRandomValues(new Uint8Array(5))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const p = { id, art: wahl.art, deutsch: wahl.deutsch, gattung: wahl.gattung, familie: wahl.familie, spitzname: neu.spitzname.trim(), standort: neu.standort, vorschau: neu.vorschau || '' };
+    k.aufgabenAnlegen(p, heute(), neu.gegossen);
+    daten.pflanzen.unshift(p);
+    try { await schreiben({ daten, ...(neu.foto ? { [`foto-${id}`]: neu.foto } : {}) }); } catch (e) { daten.pflanzen.shift(); knopf.disabled = false; throw e; }
+    neu = null; gehe('heute');
+  },
+  async loeschen({ id }) {
+    const p = pflanzeVon(id);
+    if (!confirm(`${k.pflanzenname(p)} mit Foto und Verlauf löschen?`)) return;
+    daten.pflanzen = daten.pflanzen.filter((x) => x.id !== id);
+    await schreiben({ daten, [`foto-${id}`]: undefined }); gehe('pflanzen');
+  },
+  async loslegen() {
+    schluessel = document.getElementById('start-schluessel').value.trim();
+    daten.gestartet = true;
+    await schreiben({ daten, schluessel });
+    navigator.storage?.persist?.();
+    gehe('heute');
+  },
+  async 'ohne-installation'() { daten.ohneInstallation = true; await sichern(); zeigen(); },
+  async eingerichtet() { daten.kurzbefehl = true; await sichern(); gehe('heute'); tun.abgleichen(); },
+  async abgleichen() {
+    daten.unterwegs = k.stand(daten.pflanzen, daten.uhrzeit);
+    wartetAufRueckkehr = true;
+    await sichern(); zeigen();
+    const text = k.sendetext(daten.pflanzen, daten.uhrzeit, new Date());
+    location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(NAME_KURZBEFEHL)}&input=text&text=${encodeURIComponent(text || 'leer')}`;
+  },
+  async uebernehmen() {
+    let text;
+    try { text = await navigator.clipboard.readText(); } catch { return sagen('Bitte tippe nach „Haken übernehmen“ auf „Einsetzen“.'); }
+    const haken = k.hakenLesen(text);
+    if (!haken) return sagen('Der Kurzbefehl ist noch nicht durchgelaufen. Starte ihn noch einmal.');
+    // Erst die Rückmeldung des Kurzbefehls beweist, dass die Erinnerungen wirklich geschrieben wurden.
+    daten.gesendet = daten.unterwegs;
+    const n = k.hakenAnwenden(daten.pflanzen, haken, heute());
+    wartetAufRueckkehr = false;
+    await sichern(); zeigen();
+    sagen(n ? `${n === 1 ? 'Ein Haken' : `${n} Haken`} übernommen. Gleiche noch einmal ab, damit die neuen Termine eingetragen werden.` : 'Alles abgeglichen.');
+  },
+  async sicherung() {
+    const fotos = {};
+    for (const p of daten.pflanzen) fotos[p.id] = await lesen(`foto-${p.id}`);
+    const datei = new File([JSON.stringify({ pflanzendaddy: 1, daten, fotos })], `Pflanzendaddy-${heute()}.json`, { type: 'application/json' });
+    if (navigator.canShare?.({ files: [datei] })) {
+      try { await navigator.share({ files: [datei] }); } catch (e) { if (e.name === 'AbortError') return; throw e; }
+    } else {
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(datei), download: datei.name });
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+    daten.sicherung = heute(); await sichern(); zeigen();
+  },
+};
+
+async function wiederherstellen(datei) {
+  let s;
+  try { s = JSON.parse(await datei.text()); } catch { /* unten gemeldet */ }
+  const bildOk = (b) => !b || /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b);
+  const ok = s?.pflanzendaddy === 1 && Array.isArray(s.daten?.pflanzen) && s.daten.pflanzen.every((p) => /^[a-z0-9]+$/.test(p.id) && typeof p.art === 'string' && typeof p.deutsch === 'string'
+    && p.aufgaben && Array.isArray(p.verlauf) && ['drinnen', 'draussen'].includes(p.standort) && bildOk(p.vorschau) && bildOk(s.fotos?.[p.id]));
+  if (!ok) return sagen('Diese Datei ist keine Sicherung von Pflanzendaddy.');
+  if (daten.pflanzen.length && !confirm(`Deine ${daten.pflanzen.length} Pflanzen hier durch die ${s.daten.pflanzen.length} aus der Sicherung ersetzen?`)) return;
+  const weg = Object.fromEntries(daten.pflanzen.map((p) => [`foto-${p.id}`, undefined]));
+  const fotos = Object.fromEntries(s.daten.pflanzen.filter((p) => s.fotos?.[p.id]).map((p) => [`foto-${p.id}`, s.fotos[p.id]]));
+  daten = { ...daten, pflanzen: s.daten.pflanzen, uhrzeit: /^\d\d:\d\d$/.test(s.daten.uhrzeit) ? s.daten.uhrzeit : daten.uhrzeit, gesendet: '' };
+  await schreiben({ ...weg, ...fotos, daten });
+  gehe('pflanzen'); sagen('Sicherung eingelesen.');
+}
+
+// ---------- Ereignisse ----------
+const abgefangen = (f) => async (...x) => { try { await f(...x); } catch (e) { console.error(e); sagen(`Das hat nicht geklappt: ${e.message}`); } };
+
+document.addEventListener('click', abgefangen(async (e) => {
+  const knopf = e.target.closest('[data-tu]');
+  if (knopf) await tun[knopf.dataset.tu](knopf.dataset, knopf);
+}));
+inhalt.addEventListener('input', (e) => {
+  const { id, value } = e.target;
+  if (id === 'neu-spitzname') neu.spitzname = value;
+  if (id === 'name') { neu.text = value; document.getElementById('vorschlaege').innerHTML = vorschlaege(value); }
+});
+inhalt.addEventListener('change', abgefangen(async (e) => {
+  const f = e.target;
+  if (f.id === 'fotowahl' && f.files[0]) return fotoVerarbeiten(f.files[0]);
+  if (f.id === 'wiederherstellen' && f.files[0]) { await wiederherstellen(f.files[0]); f.value = ''; return; }
+  if (f.id === 'gegossen') neu.gegossen = f.checked;
+  if (f.id === 'uhrzeit' && f.value) { daten.uhrzeit = f.value; await sichern(); }
+  if (f.id === 'schluessel') { schluessel = f.value.trim(); await schreiben({ schluessel }); sagen('Schlüssel gespeichert.'); }
+  if (f.id === 'spitzname') { pflanzeVon(f.dataset.id).spitzname = f.value.trim(); await sichern(); zeigen(); }
+  if (f.name === 'standort') {
+    if (!f.dataset.id) neu.standort = f.value;
+    else { k.standortWechseln(pflanzeVon(f.dataset.id), f.value); await sichern(); zeigen(); }
+  }
+}));
+addEventListener('hashchange', abgefangen(zeigen));
+let gezeigterTag = heute();
+document.addEventListener('visibilitychange', () => {
+  // Über Nacht offen geblieben: „Heute“ neu berechnen. Offene Eingaben bleiben unberührt.
+  if (!document.hidden && gezeigterTag !== heute()) { gezeigterTag = heute(); if (/^(#heute)?$/.test(location.hash)) zeigen(); }
+});
+
+try {
+  daten = (await lesen('daten')) || { pflanzen: [], uhrzeit: '09:00', gesendet: '', kurzbefehl: false, gestartet: false };
+  schluessel = (await lesen('schluessel')) || '';
+  // iOS kann die App beenden, während der Kurzbefehl läuft: Die Rückfrage danach trotzdem zeigen.
+  wartetAufRueckkehr = Boolean(daten.unterwegs) && daten.unterwegs !== daten.gesendet;
+  await zeigen();
+} catch (e) {
+  inhalt.innerHTML = `<h1>Speicher nicht lesbar</h1><p>Schließe die App und öffne sie noch einmal. Lösche sie nicht, deine Pflanzen sind noch gespeichert.</p><p><small>${h(e?.message)}</small></p>`;
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
