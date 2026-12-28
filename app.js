@@ -3,7 +3,7 @@ import { GRUPPEN } from './arten.js';
 import { ALLE_GEGOSSEN, GEGOSSEN, GEDUENGT, blase, mitteilungstext, spruch, urlaubsblase } from './texte.js';
 import { THEMEN, gueltig, themaAnwenden } from './themen.js';
 import { alsPdf, seiten, wo } from './liste.js';
-import { cocktail, daddy, farbe, ic, party, pflanzenbild, rahmenbild, regen, RUHE, strobo, stroboAus, wachszweig } from './zeichnung.js';
+import { cocktail, daddy, farbe, ic, lichterkette, party, pflanzenbild, rahmenbild, regen, RUHE, strobo, stroboAus, wachszweig } from './zeichnung.js';
 import { lesen, schreiben } from './speicher.js';
 
 // Datenbank, Sicherungskennung und Kopfzeile heißen intern weiter „pflanzendaddy“, damit keine Daten verloren gehen.
@@ -206,7 +206,7 @@ const ansichten = {
     if (ferien === 'weg' || ferien === 'zurueck') {
       const u = urlaub(), zurueck = ferien === 'zurueck', [titel, satz] = urlaubsblase(zurueck, datum(u.bis), daten.thema);
       const plante = u.plan?.some((b) => b.tag <= heute());
-      return `<section class="held l-urlaub"><div class="oben"><b class="marke">plant daddy</b>${obenknoepfe()}</div>
+      return `<section class="held l-urlaub"><div class="oben"><b class="marke">plant daddy</b>${obenknoepfe()}</div>${lichterkette()}
         <div class="szene"><div class="blase"><h1>${titel}</h1><p>${satz}</p></div>${cocktail}${daddy()}</div></section>
         <div class="inhalt">${abgleichKasten()}<div class="hinweis">${zurueck ? `<p><strong>${plante ? 'Hat deine Hilfe gegossen?' : 'Schön, dass du wieder da bist'}</strong></p><p>Fühl bei allen Pflanzen einmal die Erde. Danach gelten wieder die normalen Termine.</p>` : `<p><strong>Alle Termine pausieren</strong></p><p>Am ${datum(u.bis)} geht es weiter. Bis dahin erinnert dich hier nichts.</p>`}
         <div class="stapel">${plante ? '<button class="haupt" data-tu="hilfeWar">Ja, nach der Gießliste</button>' : ''}<button class="${zurueck && !plante ? 'haupt' : 'zweit'}" data-tu="urlaubAus">${plante ? 'Nein, niemand hat gegossen' : zurueck ? 'Alles klar' : 'Ich bin schon wieder da'}</button>${zurueck ? '' : '<a class="zweit" href="#reise/${u.id}">Urlaub ansehen</a>'}</div></div></div>`;
@@ -217,7 +217,7 @@ const ansichten = {
     const [titel, satz] = alle.length ? blase(l, durst.length, hunger.length, t, daten.thema) : ['Hey, Daddy!', 'Hier stehen bald deine Aufgaben.'];
     const fertig = daten.pflanzen.flatMap((p) => k.ARTEN.filter((art) => k.letzter(p, art)?.tag === t).map((art) => ({ p, art })));
     const liste = (name, a) => (a.length ? `<h2>${name}</h2><ul class="durst">${a.map(karte).join('')}</ul>` : '');
-    return `<section class="held l-${l}"><div class="oben"><b class="marke">plant daddy</b>${obenknoepfe()}</div>
+    return `<section class="held l-${l}"><div class="oben"><b class="marke">plant daddy</b>${obenknoepfe()}</div>${lichterkette()}
       <div class="szene"><div class="blase"><h1>${titel}</h1><p>${satz}</p></div>${daddy()}</div></section>
       <div class="inhalt">${abgleichKasten()}${alle.length ? '' : '<a class="haupt" href="#neu">Pflanze hinzufügen</a>'}${zusammenKasten()}${ferien === 'geplant' && k.abstandTage(t, urlaub().von) <= 30 ? `<a class="hinweis reisezeile" href="#reise/${urlaub().id}">${ic('koffer')}<span>${h(reisename(urlaub()))} ab ${datum(urlaub().von)}</span></a>` : ''}${liste('Thirsty', durst)}${liste('Hungry', hunger)}
       ${fertig.length ? `<h2>Heute erledigt</h2><ul class="bald">${fertig.map(({ p, art }) => `<li><a href="#pflanze/${p.id}"><b>${h(k.pflanzenname(p))}</b><span>${art === 'giessen' ? 'Gegossen' : 'Gedüngt'}</span></a>${ruecknahme(p, art)}</li>`).join('')}</ul>` : ''}

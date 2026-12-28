@@ -24,11 +24,18 @@ export const ALLES_ERLEDIGT = [
 ];
 const ZAHL = ['', 'Eine Diva ist', 'Zwei Divas sind', 'Drei Divas sind', 'Vier Divas sind', 'Fünf Divas sind'];
 const divas = (n) => ZAHL[n] || `${n} Divas sind`;
+/** Countdown fürs ganze Jahr, denn nach Weihnachten ist vor Weihnachten. */
+export function bisHeiligabend(tag) {
+  const [j, m, t] = tag.split('-').map(Number);
+  if (m === 12 && (t === 25 || t === 26)) return 'Frohe Weihnachten, Honey.';
+  const n = Math.round((Date.UTC(m === 12 && t > 24 ? j + 1 : j, 11, 24) - Date.UTC(j, m - 1, t)) / 864e5);
+  return n === 0 ? 'Heute ist Heiligabend, Honey!' : n === 1 ? 'Morgen ist Heiligabend!' : `Nur noch ${n} Tage bis Heiligabend.`;
+}
 /** Eigene Nachsätze je Theme. Fehlt eines, gelten die normalen Sprüche. */
-const SATZ = { brat: { froh: ['alle sind hydrated', 'ab in den club.'], bestimmt: 'kurz gießen, dann club.', nervoes: 'äh. wer hat die gießkanne?', panisch: 'musik aus! licht an!' } };
+const SATZ = { noel: { froh: ['Sleigh! Alle sind versorgt', bisHeiligabend], bestimmt: 'Erst gießen, dann Geschenke.', nervoes: 'Daddy friert. Wo ist die Gießkanne?', panisch: 'Weihnachten ist in Gefahr!' }, brat: { froh: ['alle sind hydrated', 'ab in den club.'], bestimmt: 'kurz gießen, dann club.', nervoes: 'äh. wer hat die gießkanne?', panisch: 'musik aus! licht an!' } };
 export function blase(laune, durstig, hungrig, tag, thema) {
   const eigen = SATZ[thema]?.[laune];
-  if (eigen) return laune === 'froh' ? eigen : [blase(laune, durstig, hungrig, tag)[0], eigen];
+  if (eigen) return laune === 'froh' ? [eigen[0], typeof eigen[1] === 'function' ? eigen[1](tag) : eigen[1]] : [blase(laune, durstig, hungrig, tag)[0], eigen];
   if (laune === 'froh') return tagesspruch(ALLES_ERLEDIGT, tag);
   if (laune === 'panisch') return [durstig === 1 ? 'Hilfe! Deine Diva ist thirsty' : 'Hilfe! Alle sind thirsty', 'Das ist keine Übung!'];
   if (laune === 'nervoes') return [`${divas(durstig)} thirsty`, 'Ähm, Honey? Wo ist die Gießkanne?'];
@@ -37,6 +44,7 @@ export function blase(laune, durstig, hungrig, tag, thema) {
 
 /** Daddy im Urlaub. zurueck = der Rückkehrtag ist da. */
 export function urlaubsblase(zurueck, bis, thema) {
+  if (thema === 'noel') return zurueck ? ['Zurück im Schnee', 'Schauen wir nach den Divas.'] : ['Daddy taut auf', `Bis ${bis} wird nur gechillt.`];
   if (zurueck) return thema === 'brat' ? ['zurück aus dem club', 'wer lebt noch?'] : ['Welcome back, Honey!', 'Schauen wir nach den Divas.'];
   return thema === 'brat' ? ['daddy ist offline', `bis ${bis}.`] : ['Daddy macht Urlaub', `Bis ${bis} wird nur gechillt.`];
 }

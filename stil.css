@@ -1,6 +1,6 @@
 /* Farben je Theme. Neues Theme: Block kopieren, Werte ändern und in themen.js eintragen. */
 @font-face{font-family:"Courier Prime";font-weight:700;font-display:swap;src:url(schrift/courier-prime-700.woff2)}
-:root,[data-thema=standard]{color-scheme:light;
+:root,[data-thema=standard]{color-scheme:light;--rot:#e02440;--flocke:#7fc3e4;
  --grund:#fbf1df;--karte:#fffaf0;--ink:#10201a;--leise:#5d5a4c;--linie:#e6d8bd;--rand:#10201a;--spaet:#a03f18;
  --tief:#1d5a40;--auf-tief:#fffaf0;--strich:#10201a;--auf-ton:#10201a;
  --gruen:#6fbe78;--pink:#ff6fa9;--terra:#dd7448;--gelb:#f6c453;
@@ -18,6 +18,12 @@
  --gruen:#8ace00;--pink:#8ace00;--terra:#0a0a0a;--gelb:#d2d2d2;
  --ton-0:#fff;--ton-1:#e6e6e6;--ton-2:#fff;--ton-3:#e6e6e6;
  --haut:#fafafa;--held-froh:#8ace00;--held-bestimmt:#fff;--held-nervoes:#c4c4c4;--held-panisch:#ff4b33;--held-urlaub:#e4ff9c}
+[data-thema=noel]{color-scheme:light;
+ --grund:#fff3f1;--karte:#fffdfb;--ink:#35060f;--leise:#75464d;--linie:#f0cfcf;--rand:#35060f;--spaet:#b3122d;
+ --tief:#b3122d;--auf-tief:#fff;--strich:#35060f;--auf-ton:#35060f;
+ --gruen:#3fae72;--pink:#f04a5d;--terra:#fffdfb;--gelb:#f5c451;--rot:#e02440;--flocke:#7fc3e4;
+ --ton-0:#ffd3d6;--ton-1:#fbe2ab;--ton-2:#cfeadb;--ton-3:#d8ebf6;
+ --haut:#ffe2c8;--held-froh:#ee4056;--held-bestimmt:#f5c451;--held-nervoes:#bfe3f2;--held-panisch:#4fae7e;--held-urlaub:#8fd6ea}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--grund);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--grund);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;transition:background .3s,color .3s}
@@ -196,6 +202,24 @@ dialog{width:min(360px,calc(100vw - 32px));border:3px solid var(--rand);border-r
  & .regen{color:#0a0a0a}& .blass{filter:grayscale(1)}
  & .mitfoto h1{text-shadow:0 0 1.5px #fff}
 }
+/* Theme „Christmas Diva“ */
+@font-face{font-family:"Berkshire Swash";font-weight:400;font-display:swap;src:url(schrift/berkshire-swash-400.woff2)}
+.lichter{position:absolute;left:0;right:0;top:calc(66px + env(safe-area-inset-top));width:100%;height:46px;pointer-events:none}
+.birne{animation:birne 2.8s ease-in-out infinite}.birne:nth-child(even){animation-delay:-1.4s}@keyframes birne{0%,100%{opacity:1}50%{opacity:.45}}
+.flattern{animation:flattern .32s ease-in-out infinite alternate}@keyframes flattern{to{transform:scaleX(.45)}}
+.l-urlaub .muetze,.l-urlaub .umhang{display:none}
+:root[data-thema=noel]{
+ & :is(h1,h2,h3,.marke,.wer>b,.bald b,.gitter b,.kacheln b,.stand b){font-family:"Berkshire Swash","Snell Roundhand",cursive;font-weight:400;letter-spacing:0}
+ & h1{font-size:37px;line-height:1.1}& h2{font-size:27px}& .marke{font-size:27px}& .blase h1{font-size:clamp(22px,6.6vw,30px)}& .monatskopf h1{font-size:28px}
+ & .szene{margin-top:14px}& .oben{position:relative;z-index:1}
+ & .l-bestimmt .rumpf{animation:tanz 3.200s ease-in-out infinite}
+ & .held::before{content:"";position:absolute;inset:-260px 0 0;pointer-events:none;background:radial-gradient(circle at 20px 30px,#fff 3.5px,transparent 4.5px),radial-gradient(circle at 92px 96px,#fff 5px,transparent 6px),radial-gradient(circle at 60px 170px,#fff 3px,transparent 4px),radial-gradient(circle at 112px 226px,#fff 4px,transparent 5px);background-size:130px 260px;animation:schnee 11s linear infinite}
+ & .held::after{content:"";position:absolute;inset:auto 0 0;height:30px;z-index:1;pointer-events:none;background:radial-gradient(ellipse 60% 100% at 20% 100%,#fff 98%,transparent),radial-gradient(ellipse 45% 70% at 62% 100%,#fff 98%,transparent),radial-gradient(ellipse 40% 100% at 100% 100%,#fff 98%,transparent)}
+ & .l-urlaub::before,& .l-urlaub::after{display:none}
+ & .daddy{--laub:#3fae72}& .l-froh .daddy{--laub:#5fd08f}& .l-nervoes .daddy{--laub:#8fb9a4}& .l-panisch .daddy{--laub:#b98a4a}
+ & #leiste{box-shadow:inset 0 3px 0 var(--gelb)}
+}
+@keyframes schnee{to{transform:translateY(260px)}}
 /* Stroboskop, nur nach Einschalten in den Einstellungen */
 #strobokasten{margin-top:12px}#strobokasten p{font-size:15px;margin:0}
 .licht{position:fixed;inset:0;z-index:20;width:100%;background:#000;animation:blitz .1s linear infinite}
