@@ -86,7 +86,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .gitter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .gitter a{display:block;height:100%;border:2.5px solid var(--rand);border-radius:24px;padding:12px 12px 14px;text-decoration:none}
 .buehne{display:block;aspect-ratio:1;border-radius:14px;overflow:hidden;margin-bottom:10px}.buehne .pflanze{display:block;width:100%}
-.gitter b{display:block;font-size:22px;line-height:1.1;overflow-wrap:anywhere;hyphens:auto}.gitter a>span{font-size:15px;line-height:1.3}.gitter .balken{margin:10px 0 6px}
+.gitter b{display:block;font-size:22px;line-height:1.1;overflow-wrap:anywhere;hyphens:auto}.gitter a>span{font-size:15px;line-height:1.3;overflow-wrap:anywhere;hyphens:auto}.gitter .balken{margin:10px 0 6px}
 .gitter .dazu{min-height:200px;border-style:dashed;display:grid;place-content:center;justify-items:center;gap:8px}.dazu .ic{width:38px;height:38px}
 .pflanze .gruen{transform-origin:100px 142px;animation:wehen 6s ease-in-out infinite}
 .schlapp .gruen{transform:rotate(9deg) scale(.96,.86);opacity:.75;animation:none}.freut .gruen{opacity:1;animation:freut .9s .25s both}
