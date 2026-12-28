@@ -1,5 +1,5 @@
 {
-  "name": "Pflanzendaddy", "short_name": "Pflanzendaddy", "lang": "de",
+  "name": "Plant Daddy", "short_name": "Plant Daddy", "lang": "de",
   "start_url": "./", "scope": "./", "display": "standalone",
   "background_color": "#ffffff", "theme_color": "#ffffff",
   "icons": [

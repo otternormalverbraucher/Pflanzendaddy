@@ -3,8 +3,9 @@ import { GRUPPEN } from './arten.js';
 import { GEGOSSEN, GEDUENGT, ALLES_ERLEDIGT, spruch, tagesspruch } from './texte.js';
 import { lesen, schreiben } from './speicher.js';
 
-const NAME_KURZBEFEHL = 'Pflanzendaddy';
-/** Erst einschalten, wenn kurzbefehl/Pflanzendaddy.shortcut vorhanden und auf einem iPhone geprüft ist. */
+// Datenbank, Sicherungskennung und Kopfzeile heißen intern weiter „pflanzendaddy“, damit keine Daten verloren gehen.
+const NAME_KURZBEFEHL = 'Plant Daddy';
+/** Erst einschalten, wenn kurzbefehl/Plant-Daddy.shortcut vorhanden und auf einem iPhone geprüft ist. */
 const KURZBEFEHL_BEREIT = new URLSearchParams(location.search).has('kurzbefehl') || false;
 const inhalt = document.getElementById('inhalt');
 const leiste = document.getElementById('leiste');
@@ -156,18 +157,18 @@ const ansichten = {
     if (!KURZBEFEHL_BEREIT) return `${kopf('Mitteilungen einrichten', 'heute')}<p>Der Kurzbefehl für Mitteilungen ist noch in Arbeit. Bis dahin zeigt dir „Heute“, was ansteht.</p>`;
     return `${kopf('Mitteilungen einrichten', 'heute')}
       <p>Eine Web-App kann sich nicht selbst melden. Ein Kurzbefehl trägt deine Termine deshalb in Apples „Erinnerungen“ ein, und die melden sich dann.</p>
-      <ol><li><a class="knopf" href="kurzbefehl/Pflanzendaddy.shortcut" download>Kurzbefehl laden</a><br>Danach „Kurzbefehl hinzufügen“ wählen. Der Name muss „${NAME_KURZBEFEHL}“ bleiben.</li>
+      <ol><li><a class="knopf" href="kurzbefehl/Plant-Daddy.shortcut" download>Kurzbefehl laden</a><br>Danach „Kurzbefehl hinzufügen“ wählen. Der Name muss „${NAME_KURZBEFEHL}“ bleiben.</li>
       <li>Komm hierher zurück und tippe auf „Fertig, jetzt testen“.</li><li>Fragt das iPhone nach Erlaubnis, wähle immer „Immer erlauben“.</li></ol>
       <button class="haupt breit" data-tu="eingerichtet">Fertig, jetzt testen</button>`;
   },
 
   start() {
     if (!installiert && !daten.ohneInstallation) return `<img class="symbol" src="bilder/logo-192.png" width="96" height="96" alt="">
-      <h1>Pflanzendaddy auf deinen Home-Bildschirm</h1><p class="leise">So bleiben deine Pflanzen gespeichert, und die App öffnet sich wie jede andere.</p>
-      <ol><li>Tippe in Safari auf das Teilen-Symbol. Je nach iOS steckt es hinter den drei Punkten.</li><li>Wähle „Zum Home-Bildschirm“ und dann „Hinzufügen“.</li><li>Öffne Pflanzendaddy ab jetzt über das neue Symbol.</li></ol>
+      <h1>Plant Daddy auf deinen Home-Bildschirm</h1><p class="leise">So bleiben deine Pflanzen gespeichert, und die App öffnet sich wie jede andere.</p>
+      <ol><li>Tippe in Safari auf das Teilen-Symbol. Je nach iOS steckt es hinter den drei Punkten.</li><li>Wähle „Zum Home-Bildschirm“ und dann „Hinzufügen“.</li><li>Öffne Plant Daddy ab jetzt über das neue Symbol.</li></ol>
       <button class="schlicht breit" data-tu="ohne-installation">Nur kurz hier im Browser ansehen</button>`;
     return `<img class="symbol" src="bilder/logo-192.png" width="96" height="96" alt="">
-      <h1>Deine Pflanzen, rechtzeitig versorgt</h1><p class="leise">Foto machen, Pflanze bestätigen, fertig. Um die Termine kümmert sich Pflanzendaddy.</p>
+      <h1>Deine Pflanzen, rechtzeitig versorgt</h1><p class="leise">Foto machen, Pflanze bestätigen, fertig. Um die Termine kümmert sich Plant Daddy.</p>
       <div class="stapel"><label class="feld">Schlüssel von Pl@ntNet für die Fotoerkennung<input id="start-schluessel" type="password" autocomplete="off"></label>
       <small>Kostenlos: Konto bei <a href="https://my.plantnet.org" target="_blank" rel="noopener">my.plantnet.org</a> anlegen, „API key“ kopieren und hier einsetzen. Das geht auch später in den Einstellungen.</small>
       <button class="haupt" data-tu="loslegen">Let’s go, Diva!</button></div>`;
@@ -311,7 +312,7 @@ const tun = {
   async sicherung() {
     const fotos = {};
     for (const p of daten.pflanzen) fotos[p.id] = await lesen(`foto-${p.id}`);
-    const datei = new File([JSON.stringify({ pflanzendaddy: 1, daten, fotos })], `Pflanzendaddy-${heute()}.json`, { type: 'application/json' });
+    const datei = new File([JSON.stringify({ pflanzendaddy: 1, daten, fotos })], `Plant-Daddy-${heute()}.json`, { type: 'application/json' });
     if (navigator.canShare?.({ files: [datei] })) {
       try { await navigator.share({ files: [datei] }); } catch (e) { if (e.name === 'AbortError') return; throw e; }
     } else {
@@ -328,7 +329,7 @@ async function wiederherstellen(datei) {
   const bildOk = (b) => !b || /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b);
   const ok = s?.pflanzendaddy === 1 && Array.isArray(s.daten?.pflanzen) && s.daten.pflanzen.every((p) => /^[a-z0-9]+$/.test(p.id) && typeof p.art === 'string' && typeof p.deutsch === 'string'
     && p.aufgaben && Array.isArray(p.verlauf) && ['drinnen', 'draussen'].includes(p.standort) && bildOk(p.vorschau) && bildOk(s.fotos?.[p.id]));
-  if (!ok) return sagen('Diese Datei ist keine Sicherung von Pflanzendaddy.');
+  if (!ok) return sagen('Diese Datei ist keine Sicherung von Plant Daddy.');
   if (daten.pflanzen.length && !confirm(`Deine ${daten.pflanzen.length} Pflanzen hier durch die ${s.daten.pflanzen.length} aus der Sicherung ersetzen?`)) return;
   const weg = Object.fromEntries(daten.pflanzen.map((p) => [`foto-${p.id}`, undefined]));
   const fotos = Object.fromEntries(s.daten.pflanzen.filter((p) => s.fotos?.[p.id]).map((p) => [`foto-${p.id}`, s.fotos[p.id]]));

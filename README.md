@@ -1,4 +1,4 @@
-# Pflanzendaddy
+# Plant Daddy
 
 Private Web-App zur Pflanzenpflege für das iPhone. Kein Server, keine Kosten: Pflanzen, Fotos und der Schlüssel für Pl@ntNet bleiben im Browserspeicher des Geräts.
 
