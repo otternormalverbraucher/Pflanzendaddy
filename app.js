@@ -163,11 +163,11 @@ const ansichten = {
   },
 
   start() {
-    if (!installiert && !daten.ohneInstallation) return `<img class="symbol" src="bilder/logo-192.png" width="96" height="96" alt="">
+    if (!installiert && !daten.ohneInstallation) return `<img class="symbol" src="bilder/plant-daddy-192.png" width="96" height="96" alt="">
       <h1>Plant Daddy auf deinen Home-Bildschirm</h1><p class="leise">So bleiben deine Pflanzen gespeichert, und die App öffnet sich wie jede andere.</p>
       <ol><li>Tippe in Safari auf das Teilen-Symbol. Je nach iOS steckt es hinter den drei Punkten.</li><li>Wähle „Zum Home-Bildschirm“ und dann „Hinzufügen“.</li><li>Öffne Plant Daddy ab jetzt über das neue Symbol.</li></ol>
       <button class="schlicht breit" data-tu="ohne-installation">Nur kurz hier im Browser ansehen</button>`;
-    return `<img class="symbol" src="bilder/logo-192.png" width="96" height="96" alt="">
+    return `<img class="symbol" src="bilder/plant-daddy-192.png" width="96" height="96" alt="">
       <h1>Deine Pflanzen, rechtzeitig versorgt</h1><p class="leise">Foto machen, Pflanze bestätigen, fertig. Um die Termine kümmert sich Plant Daddy.</p>
       <div class="stapel"><label class="feld">Schlüssel von Pl@ntNet für die Fotoerkennung<input id="start-schluessel" type="password" autocomplete="off"></label>
       <small>Kostenlos: Konto bei <a href="https://my.plantnet.org" target="_blank" rel="noopener">my.plantnet.org</a> anlegen, „API key“ kopieren und hier einsetzen. Das geht auch später in den Einstellungen.</small>

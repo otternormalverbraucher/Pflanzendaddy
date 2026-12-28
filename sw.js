@@ -1,6 +1,6 @@
 // Erst Netz, dann Zwischenspeicher: Updates kommen sofort an, ohne Internet läuft die App weiter.
-const LAGER = 'pflanzendaddy-4';
-const DATEIEN = ['./', 'index.html', 'stil.css', 'app.js', 'kern.js', 'arten.js', 'texte.js', 'speicher.js', 'manifest.webmanifest', 'bilder/logo-180.png', 'bilder/logo-192.png'];
+const LAGER = 'pflanzendaddy-5';
+const DATEIEN = ['./', 'index.html', 'stil.css', 'app.js', 'kern.js', 'arten.js', 'texte.js', 'speicher.js', 'manifest.webmanifest', 'bilder/plant-daddy-180.png', 'bilder/plant-daddy-192.png'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(LAGER).then((c) => c.addAll(DATEIEN))); });
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((n) => Promise.all(n.filter((x) => x !== LAGER).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {

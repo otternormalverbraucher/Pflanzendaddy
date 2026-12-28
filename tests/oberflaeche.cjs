@@ -22,7 +22,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
   await s.click('[data-tu=ohne-installation]'); await s.fill('#start-schluessel', 'geheim'); await foto('start'); await s.click('[data-tu=loslegen]'); await text('Hier stehen bald');
   // Foto
   await s.click('text=Pflanze hinzufügen'); await foto('neu');
-  await s.setInputFiles('#fotowahl', path.join(wurzel, 'bilder/logo-512.png')); await text('Who is she?');
+  await s.setInputFiles('#fotowahl', path.join(wurzel, 'bilder/plant-daddy-512.png')); await text('Who is she?');
   assert.ok(anfrage.url().includes('api-key=geheim') && anfrage.postDataBuffer().includes('name="organs"')); assert.equal(await s.locator('.zeile b b').count(), 0); await foto('treffer');
   await s.click('[data-tu=treffer] >> nth=0'); await s.fill('#neu-spitzname', 'Moni <3'); await foto('angaben'); await s.click('[data-tu=anlegen]');
   await text('Moni <3 gießen'); await text('Noch keine Mitteilungen'); await foto('heute');
