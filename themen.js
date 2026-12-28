@@ -1,0 +1,10 @@
+// Neues Theme: hier eintragen und in stil.css einen Farbblock [data-thema="…"] ergänzen. Mehr ist nicht nötig.
+export const THEMEN = [
+  { id: 'standard', name: 'Standard', text: 'Creme, Pink und Terrakotta' },
+  { id: 'dunkel', name: 'Dunkel', text: 'Dieselben Farben bei Nacht' },
+];
+export const gueltig = (id) => (THEMEN.some((t) => t.id === id) ? id : 'standard');
+export function themaAnwenden(id) {
+  document.documentElement.dataset.thema = gueltig(id);
+  try { localStorage.setItem('thema', gueltig(id)); } catch { /* nur für den schnellen Start */ }
+}

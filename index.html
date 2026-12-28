@@ -7,8 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Plant Daddy</title>
 <meta name="description" content="Pflanzen erkennen, pflegen und rechtzeitig gießen.">
-<meta name="theme-color" content="#f3f6f1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#101914" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" id="randfarbe" content="#fbf1df">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Plant Daddy">
 <link rel="manifest" href="manifest.webmanifest">
@@ -22,12 +21,16 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="apple-touch-icon" href="bilder/plant-daddy-2-180.png">
 <link rel="icon" href="bilder/plant-daddy-2-192.png">
+<script src="thema-start.js"></script>
+<link rel="preload" href="schrift/courier-prime-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="stil.css">
 </head>
 <body>
 <main id="inhalt"><p class="leer">Lädt …</p></main>
 <nav id="leiste" aria-label="Bereiche" hidden>
-  <a href="#heute">Heute</a><a href="#pflanzen">Pflanzen</a>
+  <a href="#heute"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 11L12 4l8 7v9H4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Heute</a>
+  <a href="#neu" class="plus" aria-label="Neue Pflanze"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <a href="#pflanzen"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 21V8M12 15C8 15 5 13 5 9c4 0 7 2 7 6ZM12 12c0-5 3-7 7-7c0 4-3 7-7 7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Pflanzen</a>
 </nav>
 <div id="meldung" role="status" aria-live="polite" hidden></div>
 <noscript>Bitte JavaScript einschalten.</noscript>

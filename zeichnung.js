@@ -1,0 +1,59 @@
+// Alle Zeichnungen der App als SVG. Farben kommen aus dem Theme (stil.css), die Striche der Figuren bleiben immer dunkel.
+const I = 'var(--strich)';
+const LINIE = `stroke="${I}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"`;
+const blatt=(x,y,w,l,b,f='var(--gruen)')=>`<g transform="translate(${x} ${y}) rotate(${w})"><path d="M0 0C${l*.18} ${-b*.95} ${l*.62} ${-b*.85} ${l} 0C${l*.68} ${b*.7} ${l*.24} ${b*.9} 0 0Z" fill="${f}"/><path d="M${l*.18} 0Q${l*.45} ${-b*.1} ${l*.72} 0" fill="none"/></g>`;
+const topf=(f)=>`<path d="M68 150L76 190H124L132 150Z" fill="${f}"/><rect x="62" y="138" width="76" height="17" rx="5" fill="${f}"/>`;
+function herz(x,y,r,s){return `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0 14C-10 22 -32 14 -31 -8L-19 -8L-29 -17C-25 -29 -15 -36 -9 -39L-9 -27L0 -45L9 -27L9 -39C15 -36 25 -29 29 -17L19 -8L31 -8C32 14 10 22 0 14Z" fill="var(--gruen)"/><path d="M0 12V-26M0 0L-14 -6M0 0L14 -6" fill="none"/></g>`}
+const wuchs={
+monstera:()=>`<path d="M100 140C98 110 84 92 66 80M100 140C101 100 110 72 126 52M100 140C104 118 122 108 142 104" fill="none"/>${herz(62,76,-38,1)}${herz(128,48,18,1.12)}${herz(146,102,58,.82)}`,
+ bogen:()=>`<path d="M100 140V48" fill="none"/>${blatt(100,128,-160,46,17)}${blatt(100,128,-20,46,17)}${blatt(100,102,-148,48,17)}${blatt(100,102,-32,48,17)}${blatt(100,76,-136,42,15)}${blatt(100,76,-44,42,15)}${blatt(100,52,-90,42,15)}`,
+ schwert:()=>[[84,-14,78],[116,13,84],[100,-2,108],[74,-26,52],[126,26,56]].map(([x,r,h])=>`<g transform="translate(${x} 142) rotate(${r})"><path d="M-8 0C-13 ${-h*.5} -7 ${-h*.85} 0 ${-h}C7 ${-h*.85} 13 ${-h*.5} 8 0Z" fill="var(--gruen)"/><path d="M0 -10V${-h*.7}" fill="none"/></g>`).join(''),
+ kaktus:()=>`<path d="M74 142C66 96 72 46 100 46C128 46 134 96 126 142Z" fill="var(--gruen)"/><path d="M90 140C86 104 88 72 95 52M110 140C114 104 112 72 105 52" fill="none"/><path d="M78 92l-9 -5M81 116l-9 3M122 92l9 -5M119 116l9 3M100 78v9M100 106v9" fill="none"/><g fill="var(--pink)"><circle cx="90" cy="40" r="9"/><circle cx="110" cy="40" r="9"/><circle cx="100" cy="28" r="9"/></g><circle cx="100" cy="39" r="6" fill="var(--karte)"/>`,
+ rosette:()=>[-86,86,-58,58,-28,28,0].map((r,i)=>`<g transform="translate(100 140) rotate(${r})"><path d="M0 0C-20 -16 -17 -${50+i*3} 0 -${62+i*3}C17 -${50+i*3} 20 -16 0 0Z" fill="var(--gruen)"/></g>`).join(''),
+ bluete:()=>`<path d="M100 140C98 110 102 90 100 66" fill="none"/>${blatt(100,136,-158,50,18)}${blatt(100,136,-22,50,18)}${blatt(100,112,-150,38,14)}${blatt(100,104,-32,38,14)}<g fill="var(--pink)">${[0,72,144,216,288].map((r)=>`<ellipse cx="0" cy="-19" rx="12" ry="16" transform="translate(100 50) rotate(${r})"/>`).join('')}</g><circle cx="100" cy="50" r="10" fill="var(--gelb)"/>`,
+};
+const FORM = { tropisch: 'monstera', trocken: 'schwert', kaktus: 'kaktus', sukkulente: 'rosette', bromelie: 'rosette', orchidee: 'bluete', bluehend: 'bluete', balkon: 'bluete', zwiebel: 'bluete', staude: 'bluete' };
+const TOPF = ['var(--terra)', 'var(--pink)', 'var(--gelb)'];
+/** Feste, aber abwechslungsreiche Farben je Pflanze. */
+export const farbe = (id) => [...String(id)].reduce((s, z) => s + z.charCodeAt(0), 0);
+export const pflanzenbild = (gruppe, id = '', durst = false) => `<svg viewBox="0 0 200 200" class="pflanze ${durst ? 'schlapp' : ''}" aria-hidden="true"><g ${LINIE}><g class="gruen">${wuchs[FORM[gruppe] || 'bogen']()}</g>${topf(TOPF[farbe(id) % 3])}</g></svg>`;
+export const rahmenbild = `<svg viewBox="0 0 200 200" aria-hidden="true"><g ${LINIE}><path d="M12 44V22a10 10 0 0 1 10-10H44M156 12h22a10 10 0 0 1 10 10V44M188 156v22a10 10 0 0 1-10 10H156M44 188H22a10 10 0 0 1-10-10V156" fill="none"/><g transform="translate(30 26) scale(.7)">${wuchs.monstera()}${topf('var(--terra)')}</g></g></svg>`;
+export const wachszweig = `<svg viewBox="0 0 200 220" class="wachsend" aria-hidden="true"><g stroke="var(--ink)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path class="stiel" pathLength="1" d="M100 205C98 150 102 90 108 60" fill="none"/>${[[100,180,-155,62,22],[100,176,-25,62,22],[100,142,-146,60,21],[101,138,-34,60,21],[103,104,-136,54,19],[104,100,-42,54,19],[108,62,-80,54,19]].map(([x,y,w,l,b])=>`<g transform="translate(${x} ${y})"><g class="spross">${blatt(0,0,w,l,b)}</g></g>`).join('')}</g></svg>`;
+
+const S={tropfen:'M12 3C8 8.500 5.500 11.500 5.500 15a6.500 6.500 0 0 0 13 0C18.500 11.500 16 8.500 12 3Z',sonne:'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8ZM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600L19 19M19 5l-1.400 1.400M6.400 17.600L5 19',essen:'M6 21L8 9h8l2 12ZM8 9L7 5h10l-1 4M12 13v4M10 15h4',thermo:'M10 13.500V5a2 2 0 0 1 4 0v8.500a4 4 0 1 1-4 0ZM12 9v8',haken:'M5 13l4.500 4.500L19 7',haus:'M4 11L12 4l8 7M6 10v10h12V10M10 20v-6h4v6',zweig:'M12 21V8M12 15C8 15 5 13 5 9c4 0 7 2 7 6ZM12 12c0-5 3-7 7-7c0 4-3 7-7 7Z',plus:'M12 5v14M5 12h14',zurueck:'M15 5l-7 7l7 7',kamera:'M4 8h4l1.500-3h5L16 8h4v11H4ZM12 10a3.500 3.500 0 1 0 0 7a3.500 3.500 0 0 0 0-7Z',rad:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',stern:'M12 3L14 10L21 12L14 14L12 21L10 14L3 12L10 10Z'};
+export const ic = (name, voll = false) => `<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="${S[name]}" fill="${voll ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+// ---------- Daddy ----------
+const blattpaar=(k,y,l,b)=>{const e=`<g transform="translate(629 ${y})"><g class="${k}">${blatt(0,0,0,l,b,'var(--laub)')}</g></g>`;return e+`<g transform="translate(1258 0) scale(-1 1)">${e}</g>`};
+const hand='<path d="M546 640C558 641 570 645 580 651C591 658 587 671 575 670C590 673 589 688 575 688C587 692 584 706 571 704L556 714L540 690Z" fill="#ffe2c8" stroke="none"/><path d="M533 598C538 616 542 634 552 640M514 660C532 682 541 702 556 716M546 640C558 641 570 645 580 651C591 658 587 671 575 670L561 666M575 670C590 673 589 688 575 688L560 684M575 688C587 692 584 706 571 705L560 703" fill="none"/>';
+const auge=(x,r,p)=>`<circle cx="${x}" cy="0" r="${r}" fill="#fffaf0" stroke-width="9"/><circle class="pupille" cx="${x}" cy="0" r="${p}" fill="${I}" stroke="none"/>`;
+const schweiss=(x,y,n)=>`<path class="schweiss s${n}" d="M${x} ${y}c-10 15 -14 21 -14 29a14 14 0 0 0 28 0c0 -8 -4 -14 -14 -29Z" fill="#7cc7f2" stroke-width="7"/>`;
+const gesicht={
+ froh:`<g fill="var(--pink)" stroke="none" opacity=".75"><circle cx="-80" cy="34" r="13"/><circle cx="80" cy="34" r="13"/></g><path d="M-74 6Q-56 -18 -38 6M38 6Q56 -18 74 6M-80 -40Q-58 -54 -36 -44M36 -44Q58 -54 80 -40" fill="none"/><path d="M-44 82Q0 94 44 82Q38 128 0 128Q-38 128 -44 82Z" fill="#fffaf0" stroke="none"/><path d="M-25 113Q0 98 25 113Q14 128 0 128Q-14 128 -25 113Z" fill="var(--pink)" stroke="none"/>`,
+ bestimmt:`<g fill="${I}" stroke="none"><ellipse cx="-54" cy="2" rx="14" ry="17"/><ellipse cx="54" cy="2" rx="14" ry="17"/></g><g fill="#fffaf0" stroke="none"><circle cx="-49" cy="-5" r="5"/><circle cx="59" cy="-5" r="5"/></g><path d="M-84 -34Q-60 -44 -34 -33M34 -40Q60 -60 84 -42" fill="none"/><path d="M-32 95Q6 116 36 88" fill="none" stroke="#fffaf0" stroke-width="10"/>`,
+ nervoes:`${auge(-54,20,8)}${auge(54,20,8)}<path d="M-86 -30Q-62 -48 -36 -52M86 -30Q62 -48 36 -52" fill="none"/><path d="M-36 100q9 -12 18 0t18 0t18 0t18 0" fill="none" stroke="#fffaf0" stroke-width="9"/>${schweiss(112,-62,1)}`,
+ panisch:`${auge(-54,27,6)}${auge(54,27,6)}<path d="M-88 -42Q-66 -66 -36 -66M88 -42Q66 -66 36 -66" fill="none"/><ellipse class="schrei" cx="0" cy="106" rx="27" ry="31" fill="#8c2438" stroke="#fffaf0" stroke-width="8"/>${schweiss(116,-70,1)}${schweiss(-122,-30,2)}`};
+export const daddy=()=>`<svg class="daddy" viewBox="-40 -30 814 1430" aria-hidden="true"><g class="rumpf"><image href="bilder/daddy-koerper.png" y="412" width="734" height="1008"/><g transform="translate(-820.38 -205.75) scale(1.8970)" stroke="${I}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M629 648V854" fill="none"/>${blattpaar('b3',792,114,40)}${blattpaar('b2',718,96,34)}${hand}<g transform="translate(1258 0) scale(-1 1)">${hand}</g>${blattpaar('b1',650,96,34)}<g class="verloren" transform="translate(500 690)" stroke-width="8"><g><path d="M0 0C-14 -30 -52 -36 -72 -20C-58 6 -28 18 0 0ZM-18 -7L-46 -14" fill="var(--laub)"/></g></g></g><g class="kopf"><image href="bilder/daddy-kopf.png" width="734" height="426"/><g transform="translate(350 229) rotate(-14.5)" stroke="${I}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">${Object.entries(gesicht).map(([k,g])=>`<g class="gesicht g-${k}">${g}</g>`).join('')}</g></g></g></svg>`;
+
+// ---------- Bewegung ----------
+const ruhe = matchMedia('(prefers-reduced-motion: reduce)');
+export const RUHE = () => ruhe.matches;
+/** Tropfen beim Gießen, Funken beim Düngen. */
+export function regen(feld, art) {
+  if (!feld || RUHE()) return;
+  const r = document.createElement('div'); r.className = `regen ${art}`;
+  r.innerHTML = `<i>${ic(art === 'giessen' ? 'tropfen' : 'stern', true)}</i>`.repeat(6);
+  feld.append(r); feld.querySelector('.pflanze')?.classList.add('freut'); feld.classList.add('erfrischt');
+}
+export function party() {
+  if (RUHE()) return;
+  const p = document.createElement('div'); p.className = 'party'; p.setAttribute('aria-hidden', 'true');
+  const farben = ['var(--gruen)', 'var(--pink)', 'var(--terra)', 'var(--gelb)'];
+  for (let i = 0; i < 34; i++) {
+    const d = document.createElement('div'), f = farben[i % 4];
+    d.innerHTML = `<svg viewBox="-4 -14 40 28">${i % 3 ? `<g stroke="${I}" stroke-width="2">${blatt(0, 0, 0, 32, 11, f)}</g>` : `<path d="M16-12L19-3L28 0L19 3L16 12L13 3L4 0L13-3Z" fill="${f}"/>`}</svg>`;
+    Object.assign(d.style, { left: `${(i * 29.7) % 100}%`, width: `${i % 3 ? 24 : 14}px`, animationDelay: `${(i % 9) * 0.13}s`, animationDuration: `${2.3 + (i % 5) * 0.3}s` });
+    p.append(d);
+  }
+  document.body.append(p); setTimeout(() => p.remove(), 5000);
+}

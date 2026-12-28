@@ -134,6 +134,26 @@ export const alleAufgaben = (pflanzen) => pflanzen
   .flatMap((p) => Object.entries(p.aufgaben).map(([art, a]) => ({ p, art, ...a })))
   .sort((a, b) => a.faellig.localeCompare(b.faellig) || pflanzenname(a.p).localeCompare(pflanzenname(b.p), 'de'));
 
+// ---------- Durst ----------
+export const dran = (pflanzen, heute, art) => pflanzen.filter((p) => p.aufgaben[art] && p.aufgaben[art].faellig <= heute);
+
+/** Daddys Laune. Eine einzelne Pflanze löst erst nach zwei Tagen Verspätung Panik aus, sonst wäre es immer sofort so weit. */
+export function laune(pflanzen, heute) {
+  const n = dran(pflanzen, heute, 'giessen').length;
+  if (!n) return dran(pflanzen, heute, 'duengen').length ? 'bestimmt' : 'froh';
+  if (n === pflanzen.length && (n > 1 || abstandTage(pflanzen[0].aufgaben.giessen.faellig, heute) >= 2)) return 'panisch';
+  return n > 1 && n * 2 >= pflanzen.length ? 'nervoes' : 'bestimmt';
+}
+
+/** Wasserstand in Prozent: voll nach dem Gießen, fast leer am Termin. */
+export function pegel(p, heute) {
+  const a = p.aufgaben.giessen, rest = abstandTage(heute, a.faellig);
+  if (rest <= 0) return 4;
+  const von = a.zuletzt || heute;
+  const ganz = a.zuletzt ? abstandTage(von, a.faellig) : abstandTage(heute, naechsterTermin('giessen', heute, profil(p.art, p.gattung, p.familie).gruppe, p.standort));
+  return Math.max(4, Math.min(100, Math.round((rest / Math.max(1, ganz)) * 100)));
+}
+
 // ---------- Austausch mit „Erinnerungen“ über den Kurzbefehl ----------
 export const MARKE = '🪴';
 export const KOPF = 'pflanzendaddy';

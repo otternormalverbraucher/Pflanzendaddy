@@ -11,12 +11,21 @@ export const GEDUENGT = [
   (n) => `${n} hat gegessen, und zwar alles`,
   (n) => `Extra Nährstoffe, extra Drama: ${n}`,
 ];
+/** Überschrift und Nachsatz in Daddys Sprechblase. */
 export const ALLES_ERLEDIGT = [
-  'Slay! Alle sind versorgt',
-  'Zehn von zehn, Daddy. Alle sind versorgt',
-  'Niemand ist thirsty. Iconic',
-  'Alle versorgt. Jetzt bist du dran, Queen',
+  ['Slay! Alle sind versorgt', 'Jetzt bist du dran, Queen.'],
+  ['Zehn von zehn, Daddy', 'Alle sind versorgt.'],
+  ['Niemand ist thirsty', 'Iconic.'],
+  ['Alle Divas sind versorgt', 'Du kannst dich hinlegen, Honey.'],
 ];
+const ZAHL = ['', 'Eine Diva ist', 'Zwei Divas sind', 'Drei Divas sind', 'Vier Divas sind', 'Fünf Divas sind'];
+const divas = (n) => ZAHL[n] || `${n} Divas sind`;
+export function blase(laune, durstig, hungrig, tag) {
+  if (laune === 'froh') return tagesspruch(ALLES_ERLEDIGT, tag);
+  if (laune === 'panisch') return [durstig === 1 ? 'Hilfe! Deine Diva ist thirsty' : 'Hilfe! Alle sind thirsty', 'Das ist keine Übung!'];
+  if (laune === 'nervoes') return [`${divas(durstig)} thirsty`, 'Ähm, Honey? Wo ist die Gießkanne?'];
+  return durstig ? [`${divas(durstig)} thirsty`, 'Das regeln wir. Sofort.'] : [`${divas(hungrig)} hungry`, 'Dinner is calling.'];
+}
 
 let letzter;
 /** Zufällig, aber nie zweimal derselbe Spruch hintereinander. */
