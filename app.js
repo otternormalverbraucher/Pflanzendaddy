@@ -171,7 +171,7 @@ const ansichten = {
       ${foto ? `<img class="foto ${durstig(p) ? 'blass' : ''}" src="${h(foto)}" alt="Foto von ${h(k.pflanzenname(p))}">` : pflanzenbild(profil.gruppe, id, durstig(p))}<h1>${h(k.pflanzenname(p))}</h1></div>
       <div class="inhalt"><p class="arten"><b>${h(p.deutsch)}</b>${p.art !== p.deutsch ? `<br><i>${h(p.art)}</i>` : ''}<br>${h(wo(p))}</p>
       <ul class="stand">${k.alleAufgaben([p]).map((a) => `<li><div><b>${k.TITEL[a.art]}</b><span class="${wannKlasse(a)}">${wann(a.faellig, a.art)}</span>${a.art === 'giessen' ? balken(p) : ''}</div>${knopfFuer(a)}</li>`).join('')}</ul>
-      <h2>So mag sie es</h2><ul class="kacheln">${tipp('sonne', 'Licht', g.licht)}${tipp('tropfen', 'Wasser', g.wasser + (p.standort === 'draussen' ? ' Hat es gründlich geregnet, einfach abhaken.' : ''))}${tipp('essen', 'Dünger', g.duenger)}${tipp('thermo', 'Temperatur', g.temperatur)}</ul>
+      <h2>So mag sie es</h2><ul class="kacheln">${tipp('sonne', 'Licht', g.licht)}${tipp('tropfen', 'Wasser', g.wasser + (p.standort === 'draussen' ? ' Hat es gründlich geregnet, einfach abhaken.' : ''))}${tipp('essen', 'Dünger', g.duenger)}${tipp('thermo', 'Temperatur', g.temperatur)}${tipp('topf', 'Substrat', k.substrat(p))}</ul>
       <p class="tipp">${profil.herkunft}. Richtwerte, die Erde fühlen ist immer besser.</p>
       <h2>Giftigkeit</h2><div class="ruhig">${gift('Haustiere', k.GIFT[profil.tiere])}${gift('Kinder', k.GIFT[profil.kinder])}${profil.hinweis ? gift('Hinweis', profil.hinweis) : ''}<a href="tel:03019240">Giftnotruf anrufen: 030 19240</a></div>
       <p class="tipp">Richtwerte, nicht mit einer Giftdatenbank abgeglichen. Halte Pflanzen im Zweifel von Kindern und Tieren fern. Im Notfall sofort den Giftnotruf, 112 oder die Tierarztpraxis anrufen.</p>

@@ -1,5 +1,5 @@
 // Reine Logik ohne Browser. Tage sind Texte der Form JJJJ-MM-TT, damit Zeitumstellungen keine Rolle spielen.
-import { TABELLE, GRUPPEN, FAMILIEN } from './arten.js';
+import { TABELLE, GRUPPEN, FAMILIEN, SUBSTRAT } from './arten.js';
 
 export const ARTEN = ['giessen', 'duengen'];
 export const VERB = { giessen: 'gießen', duengen: 'düngen' };
@@ -84,6 +84,12 @@ export function profil(art, gattung, familie) {
   const f = FAMILIEN[normal(familie)];
   if (f) return { ...unbekannt, gruppe: f, herkunft: 'Ungefähre Angaben anhand der Pflanzenfamilie', stufe: 'familie' };
   return { ...unbekannt, gruppe: 'tropisch', herkunft: 'Art nicht in der Liste, allgemeine Richtwerte', stufe: 'allgemein' };
+}
+
+/** Passende Erde: erst nach Gattung, sonst nach Pflegegruppe. Von Hand Eingetragenes kann auch der deutsche Name sein. */
+export function substrat({ art, gattung, familie }) {
+  const e = deutschIndex.get(normal(art)), g = normal(e ? e.namen[0] : gattung || art).split(' ')[0];
+  return SUBSTRAT[g] || GRUPPEN[profil(art, gattung, familie).gruppe].substrat;
 }
 
 export function suche(text, limit = 8) {
