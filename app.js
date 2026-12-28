@@ -73,6 +73,7 @@ const durstig = (p) => p.aufgaben.giessen.faellig <= heute();
 const bild = (p) => (p.vorschau ? `<img class="foto ${durstig(p) ? 'blass' : ''}" src="${h(p.vorschau)}" alt="">` : pflanzenbild(gruppe(p), p.id, durstig(p)));
 const ton = (p) => `ton-${farbe(p.id) % 4}`;
 const balken = (p) => { const w = k.pegel(p, heute()); return `<span class="balken ${durstig(p) ? 'niedrig' : ''}" role="img" aria-label="Wasserstand ${w} Prozent"><i data-breite="${w}"></i></span>`; };
+const ruecknahme = (p, art) => `<button class="doch" data-tu="ruecknahme" data-id="${p.id}" data-art="${art}" aria-label="${h(k.pflanzenname(p))}: ${art === 'giessen' ? 'Gießen' : 'Düngen'} rückgängig machen">Rückgängig</button>`;
 const knopfFuer = (a) => `<button class="giess" data-tu="erledigt" data-id="${a.p.id}" data-art="${a.art}" aria-label="${h(k.pflanzenname(a.p))} ${k.VERB[a.art]}: erledigt">${ic(a.art === 'giessen' ? 'tropfen' : 'essen')}</button>`;
 
 function wann(tag, art) {
@@ -214,10 +215,12 @@ const ansichten = {
     const durst = alle.filter((a) => a.faellig <= t && a.art === 'giessen'), hunger = alle.filter((a) => a.faellig <= t && a.art === 'duengen');
     const spaeter = alle.filter((a) => a.faellig > t).slice(0, 12);
     const [titel, satz] = alle.length ? blase(l, durst.length, hunger.length, t, daten.thema) : ['Hey, Daddy!', 'Hier stehen bald deine Aufgaben.'];
+    const fertig = daten.pflanzen.flatMap((p) => k.ARTEN.filter((art) => k.letzter(p, art)?.tag === t).map((art) => ({ p, art })));
     const liste = (name, a) => (a.length ? `<h2>${name}</h2><ul class="durst">${a.map(karte).join('')}</ul>` : '');
     return `<section class="held l-${l}"><div class="oben"><b class="marke">plant daddy</b>${obenknoepfe()}</div>
       <div class="szene"><div class="blase"><h1>${titel}</h1><p>${satz}</p></div>${daddy()}</div></section>
       <div class="inhalt">${abgleichKasten()}${alle.length ? '' : '<a class="haupt" href="#neu">Pflanze hinzufügen</a>'}${zusammenKasten()}${ferien === 'geplant' && k.abstandTage(t, urlaub().von) <= 30 ? `<a class="hinweis reisezeile" href="#reise/${urlaub().id}">${ic('koffer')}<span>${h(reisename(urlaub()))} ab ${datum(urlaub().von)}</span></a>` : ''}${liste('Thirsty', durst)}${liste('Hungry', hunger)}
+      ${fertig.length ? `<h2>Heute erledigt</h2><ul class="bald">${fertig.map(({ p, art }) => `<li><a href="#pflanze/${p.id}"><b>${h(k.pflanzenname(p))}</b><span>${art === 'giessen' ? 'Gegossen' : 'Gedüngt'}</span></a>${ruecknahme(p, art)}</li>`).join('')}</ul>` : ''}
       ${spaeter.length ? `<h2>Demnächst</h2><ul class="bald">${spaeter.map((a) => `<li data-karte="${a.p.id}"><a href="#pflanze/${a.p.id}"><b>${h(k.pflanzenname(a.p))}</b><span>${k.TITEL[a.art]}: ${wann(a.faellig, a.art)}</span></a>${knopfFuer(a)}</li>`).join('')}</ul>` : ''}</div>`;
   },
 
@@ -239,7 +242,7 @@ const ansichten = {
     return `<div class="gross ${foto ? 'mitfoto' : ''} ${ton(p)}"><a class="rund" href="#pflanzen" aria-label="Zurück zu den Pflanzen">${ic('zurueck')}</a>
       ${foto ? `<img class="foto ${durstig(p) ? 'blass' : ''}" src="${h(foto)}" alt="Foto von ${h(k.pflanzenname(p))}">` : pflanzenbild(profil.gruppe, id, durstig(p))}<h1>${h(k.pflanzenname(p))}</h1></div>
       <div class="inhalt"><p class="arten"><b>${h(p.deutsch)}</b>${p.art !== p.deutsch ? `<br><i>${h(p.art)}</i>` : ''}<br><span id="wo">${h(wo(p))}</span></p>
-      <ul class="stand">${k.alleAufgaben([p]).map((a) => `<li><div><b>${k.TITEL[a.art]}</b><span class="${wannKlasse(a)}">${wann(a.faellig, a.art)}</span>${a.art === 'giessen' ? balken(p) : ''}</div>${knopfFuer(a)}</li>`).join('')}</ul>
+      <ul class="stand">${k.alleAufgaben([p]).map((a) => `<li><div><b>${k.TITEL[a.art]}</b><span class="${wannKlasse(a)}">${wann(a.faellig, a.art)}</span>${a.art === 'giessen' ? balken(p) : ''}</div>${knopfFuer(a)}${k.letzter(p, a.art) ? `<p>Zuletzt ${a.zuletzt === heute() ? 'heute' : `am ${datum(a.zuletzt)}`}${ruecknahme(p, a.art)}</p>` : ''}</li>`).join('')}</ul>
       <h2>So mag sie es</h2><ul class="kacheln">${tipp('sonne', 'Licht', g.licht)}${tipp('tropfen', 'Wasser', g.wasser + (p.standort === 'draussen' ? ' Hat es gründlich geregnet, einfach abhaken.' : ''))}${tipp('essen', 'Dünger', g.duenger)}${tipp('thermo', 'Temperatur', g.temperatur)}${tipp('topf', 'Substrat', k.substrat(p))}</ul>
       <p class="tipp">${profil.herkunft}. Richtwerte, die Erde fühlen ist immer besser.</p>
       <h2>Giftigkeit</h2><div class="ruhig">${gift('Haustiere', k.GIFT[profil.tiere])}${gift('Kinder', k.GIFT[profil.kinder])}${profil.hinweis ? gift('Hinweis', profil.hinweis) : ''}<a href="tel:03019240">Giftnotruf anrufen: 030 19240</a></div>
@@ -502,6 +505,16 @@ async function abhaken(pflanzen, art) {
 const starteKurzbefehl = (l) => { location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(NAME_KURZBEFEHL)}&input=text&text=${encodeURIComponent(l.join('\n') || 'leer')}`; };
 const tun = {
   erledigt({ id, art }, knopf) { return knopf.classList.contains('voll') ? undefined : abhaken([pflanzeVon(id)], art); },
+  async ruecknahme({ id, art }, knopf) {
+    if (knopf.disabled) return;
+    knopf.disabled = true; clearTimeout(zeichenuhr);
+    const p = pflanzeVon(id), alt = { aufgabe: { ...p.aufgaben[art] }, verlauf: [...p.verlauf] };
+    const zurueck = () => { p.aufgaben[art] = alt.aufgabe; p.verlauf = alt.verlauf; };
+    if (!k.zuruecknehmen(p, art, heute())) return zeigen();
+    try { await sichern(); } catch (e) { zurueck(); zeigen(); throw e; }
+    await zeigen();
+    sagen(`${k.pflanzenname(p)}: ${art === 'giessen' ? 'Gießen' : 'Düngen'} zurückgenommen.`, art === 'giessen' ? 'Doch gegossen' : 'Doch gedüngt', async () => { if (pflanzeVon(id) !== p) return; zurueck(); await sichern(); zeigen(); });
+  },
   async alleGiessen({ ids }, knopf) {
     if (knopf.disabled) return;
     knopf.disabled = true;

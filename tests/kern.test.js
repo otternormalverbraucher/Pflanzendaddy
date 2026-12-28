@@ -31,6 +31,16 @@ test('Stufen der Zuordnung, Gift nie geraten', () => {
   assert.equal(k.profil('Allium ursinum').kinder, '?'); assert.equal(k.profil('Rebutia x', null, 'Cactaceae').gruppe, 'kaktus');
   assert.equal(k.profil('').stufe, 'allgemein'); assert.equal(k.suche('fenst')[0].deutsch, 'Fensterblatt');
 });
+test('Gießen später zurücknehmen: Termin zählt ab dem Mal davor', () => {
+  const p = pflanze();
+  p.verlauf = []; p.aufgaben.giessen = { faellig: '2027-07-10', zuletzt: null, runde: 1 };
+  k.erledigen(p, 'giessen', '2027-07-11'); k.erledigen(p, 'giessen', '2027-07-18');
+  assert.ok(k.zuruecknehmen(p, 'giessen', '2027-07-20')); assert.equal(p.aufgaben.giessen.faellig, '2027-07-18'); assert.equal(p.aufgaben.giessen.zuletzt, '2027-07-11');
+  assert.ok(k.zuruecknehmen(p, 'giessen', '2027-07-20')); assert.equal(p.aufgaben.giessen.faellig, '2027-07-10'); assert.equal(p.aufgaben.giessen.zuletzt, null);
+  assert.equal(k.zuruecknehmen(p, 'giessen', '2027-07-20'), false);
+  p.verlauf = [{ art: 'giessen', tag: '2027-07-19' }]; p.aufgaben.giessen.zuletzt = '2027-07-19'; // alter Eintrag ohne Termin davor
+  k.zuruecknehmen(p, 'giessen', '2027-07-20'); assert.equal(p.aufgaben.giessen.faellig, '2027-07-20');
+});
 test('Erledigen zählt ab dem echten Tag, Rückgängig stellt Termin wieder her', () => {
   const p = pflanze(); const vorher = { ...p.aufgaben.giessen };
   k.erledigen(p, 'giessen', '2027-07-11');

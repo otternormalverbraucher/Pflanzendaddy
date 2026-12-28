@@ -117,7 +117,7 @@ export function aufgabenAnlegen(p, heute, gegossen) {
 /** Die Runde zählt bei jedem Erledigen hoch. So kann ein alter Haken nie einen neueren Termin abhaken. */
 export function erledigen(p, art, tag) {
   const a = p.aufgaben[art];
-  p.verlauf.unshift({ art, tag });
+  p.verlauf.unshift({ art, tag, vorher: a.faellig });
   p.verlauf.length = Math.min(p.verlauf.length, 200);
   a.runde += 1;
   a.zuletzt = tag;
@@ -128,6 +128,20 @@ export function rueckgaengig(p, art, vorher) {
   const i = p.verlauf.findIndex((v) => v.art === art);
   if (i >= 0) p.verlauf.splice(i, 1);
   p.aufgaben[art] = { ...vorher, runde: p.aufgaben[art].runde + 1 };
+}
+
+/** Der jüngste Eintrag im Verlauf, sofern der aktuelle Termin auf ihm beruht. */
+export const letzter = (p, art) => { const v = p.verlauf.find((x) => x.art === art); return v && p.aufgaben[art]?.zuletzt === v.tag ? v : null; };
+/** Nimmt das letzte Gießen oder Düngen zurück, egal wie lange es her ist. Der Termin zählt dann wieder ab dem Mal davor. */
+export function zuruecknehmen(p, art, heute) {
+  const v = letzter(p, art);
+  if (!v) return false;
+  p.verlauf.splice(p.verlauf.indexOf(v), 1);
+  const davor = p.verlauf.find((x) => x.art === art)?.tag || null;
+  // Ohne ein Mal davor gilt der alte Termin. Einträge von vor Januar 2027 kennen ihn nicht, dann ist die Pflanze heute dran.
+  const faellig = davor ? naechsterTermin(art, davor, profil(p.art, p.gattung, p.familie).gruppe, p.standort) : v.vorher || heute;
+  p.aufgaben[art] = { faellig, zuletzt: davor, runde: p.aufgaben[art].runde + 1 };
+  return true;
 }
 
 export function standortWechseln(p, standort) {
