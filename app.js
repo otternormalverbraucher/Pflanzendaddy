@@ -565,4 +565,24 @@ try {
 } catch (e) {
   inhalt.innerHTML = `<div class="inhalt frei"><h1>Speicher nicht lesbar</h1><p>Schließe die App und öffne sie noch einmal. Lösche sie nicht, deine Pflanzen sind noch gespeichert.</p><p><small>${h(e?.message)}</small></p></div>`;
 }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ---------- Updates ----------
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker;
+  let warVersorgt = Boolean(sw.controller), neueFassung = false;
+  const frei = () => !neu && !document.querySelector('dialog, .licht') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
+  sw.addEventListener('controllerchange', () => {
+    if (!warVersorgt) { warVersorgt = true; return; } // allererster Start, nichts Neues
+    neueFassung = true;
+    // Kurz nach dem Öffnen unbemerkt wechseln, sonst fragen, damit nichts unter den Fingern verschwindet.
+    if (performance.now() < 8000 && frei()) location.reload();
+    else sagen('Eine neue Version ist da.', 'Laden', () => location.reload());
+  });
+  sw.register('sw.js', { updateViaCache: 'none' }).then((r) => {
+    // Das iPhone holt die App oft nur aus dem Hintergrund, ohne sie neu zu laden: auch dann nachsehen.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      if (neueFassung && frei()) location.reload(); else r.update().catch(() => {});
+    });
+  }).catch(() => {});
+}
