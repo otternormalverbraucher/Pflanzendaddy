@@ -1,5 +1,9 @@
 name: Kurzbefehl-Probe
+# Vorübergehend: alle 30 Minuten, bis ein Mac frei war. Danach wird der Zeitplan wieder entfernt.
 on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
   push:
     paths: ["kurzbefehl/**", ".github/workflows/probe.yml"]
 permissions:
