@@ -22,7 +22,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
   await s.click('[data-tu=ohne-installation]'); await s.fill('#start-schluessel', 'geheim'); await foto('start'); await s.click('[data-tu=loslegen]'); await text('Hier stehen bald');
   // Foto
   await s.click('text=Pflanze hinzufügen'); await foto('neu');
-  await s.setInputFiles('#fotowahl', path.join(wurzel, 'bilder/logo-512.png')); await text('Welche ist es?');
+  await s.setInputFiles('#fotowahl', path.join(wurzel, 'bilder/logo-512.png')); await text('Who is she?');
   assert.ok(anfrage.url().includes('api-key=geheim') && anfrage.postDataBuffer().includes('name="organs"')); assert.equal(await s.locator('.zeile b b').count(), 0); await foto('treffer');
   await s.click('[data-tu=treffer] >> nth=0'); await s.fill('#neu-spitzname', 'Moni <3'); await foto('angaben'); await s.click('[data-tu=anlegen]');
   await text('Moni <3 gießen'); await text('Noch keine Mitteilungen'); await foto('heute');
@@ -31,7 +31,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
   await s.goto(url + '#pflanzen'); await text('Gummibaum'); await foto('pflanzen');
   await s.click('text=Moni <3'); await text('Giftnotruf'); await s.locator('.gross').waitFor(); await foto('details'); await s.evaluate(() => scrollTo(0, 1100)); await foto('details-unten');
   // Abhaken und Rückgängig
-  await s.goto(url + '#heute'); await s.click('.haken >> nth=0'); await text('Alles versorgt'); await s.click('text=Rückgängig'); await s.waitForFunction(() => !document.body.textContent.includes('Alles versorgt'));
+  await s.goto(url + '#heute'); await s.click('.haken >> nth=0'); await s.waitForFunction(() => document.querySelectorAll('.liste').length === 1); await foto('erledigt'); await s.click('text=Ups, zurück'); await s.waitForFunction(() => document.querySelectorAll('.liste').length === 2);
   // Kurzbefehl: Haken kommt zurück, danach ist der Abgleich wieder fällig, dann ruhig
   await s.goto(url + '#kurzbefehl'); await foto('kurzbefehl');
   await s.click('[data-tu=eingerichtet]'); await text('Kurzbefehl gelaufen?'); await foto('rueckkehr');
@@ -39,13 +39,13 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
   await s.click('[data-tu=uebernehmen]'); await text('noch nicht durchgelaufen');
   const zeile = await s.evaluate(() => new Promise((ok) => { const r = indexedDB.open('pflanzendaddy'); r.onsuccess = () => { const q = r.result.transaction('daten').objectStore('daten').get('daten'); q.onsuccess = () => { const p = q.result.pflanzen.find((x) => x.spitzname); ok(`pd-${p.id}-giessen-${p.aufgaben.giessen.runde}`); }; }; }));
   await s.evaluate((z) => { window.zwischenablage = `pflanzendaddy\n${z}|${new Date().toISOString()}`; }, zeile);
-  await s.click('[data-tu=uebernehmen]'); await text('Ein Haken übernommen'); await text('Alles versorgt'); await text('Erinnerungen sind nicht aktuell');
+  await s.click('[data-tu=uebernehmen]'); await text('Ein Haken übernommen'); assert.equal(await s.locator('.liste').count(), 1); await text('Erinnerungen sind nicht aktuell');
   await s.click('[data-tu=abgleichen]'); await s.evaluate(() => { window.zwischenablage = 'pflanzendaddy'; }); await s.click('[data-tu=uebernehmen]'); await text('Alles abgeglichen'); assert.equal(await s.locator('.hinweis').count(), 0);
   // Sicherung und Wiederherstellung
   await s.goto(url + '#einstellungen'); await foto('einstellungen');
   const [d] = await Promise.all([s.waitForEvent('download'), s.click('[data-tu=sicherung]')]); const datei = await d.path(); const inhalt = fs.readFileSync(datei, 'utf8'); assert.ok(!inhalt.includes('geheim'), 'Schlüssel in Sicherung');
   s.on('dialog', (x) => x.accept());
-  await s.goto(url + '#pflanzen'); await s.click('text=Moni <3'); await s.click('[data-tu=loeschen]'); await s.waitForFunction(() => location.hash === '#pflanzen'); assert.equal(await s.locator('.gitter a').count(), 1);
+  await s.goto(url + '#pflanzen'); await s.click('text=Moni <3'); await s.click('[data-tu=loeschen]'); await foto('loeschen'); await s.click('text=Shantay'); await s.waitForFunction(() => !document.querySelector('dialog')); assert.equal(await s.locator('.gross').count(), 1); await s.click('[data-tu=loeschen]'); await s.click('text=Sashay away'); await s.waitForFunction(() => location.hash === '#pflanzen'); assert.equal(await s.locator('.gitter a').count(), 1);
   await s.goto(url + '#einstellungen'); await s.setInputFiles('#wiederherstellen', { name: 's.json', mimeType: 'application/json', buffer: Buffer.from(inhalt) }); await text('Sicherung eingelesen'); assert.equal(await s.locator('.gitter a').count(), 2);
   await s.click('text=Moni <3'); await s.locator('.gross').waitFor();
   assert.deepEqual(fehler, []); console.log('Oberfläche ok'); await b.close(); server.close();

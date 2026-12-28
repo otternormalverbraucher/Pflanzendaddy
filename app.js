@@ -1,5 +1,6 @@
 import * as k from './kern.js';
 import { GRUPPEN } from './arten.js';
+import { GEGOSSEN, GEDUENGT, ALLES_ERLEDIGT, spruch, tagesspruch } from './texte.js';
 import { lesen, schreiben } from './speicher.js';
 
 const NAME_KURZBEFEHL = 'Pflanzendaddy';
@@ -31,13 +32,27 @@ function sagen(text, knopf, tu) {
   meldungsuhr = setTimeout(() => { meldung.hidden = true; }, knopf ? 8000 : 5000);
 }
 
+/** Eigenes Fenster, weil das iPhone die Knöpfe seines Standardfensters fest vorgibt. Ergebnis: wirklich löschen? */
+function abschied(name) {
+  const d = document.createElement('dialog');
+  d.setAttribute('aria-labelledby', 'abschied-titel');
+  d.innerHTML = `<h2 id="abschied-titel">${h(name)} löschen?</h2><p>Foto und Verlauf sind danach weg.</p>
+    <div class="stapel"><button value="bleib" autofocus>Shantay, you stay<small>Behalten</small></button><button class="gefahr" value="weg">Sashay away<small>Endgültig löschen</small></button></div>`;
+  document.body.append(d);
+  return new Promise((ok) => {
+    d.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) d.close(b.value); });
+    d.addEventListener('close', () => { d.remove(); ok(d.returnValue === 'weg'); });
+    d.showModal();
+  });
+}
+
 // ---------- Bausteine ----------
 const bild = (p) => (p.vorschau ? `<img class="bild" src="${h(p.vorschau)}" alt="">` : '<span class="bild" aria-hidden="true">🪴</span>');
 
-function wann(tag) {
-  const n = k.abstandTage(heute(), tag);
-  if (n < -1) return `Seit ${-n} Tagen fällig`;
-  if (n === -1) return 'Seit gestern fällig';
+function wann(tag, art) {
+  const n = k.abstandTage(heute(), tag), lust = art === 'duengen' ? 'hungry' : 'thirsty';
+  if (n < -1) return `Seit ${-n} Tagen ${lust}, Honey`;
+  if (n === -1) return `Seit gestern ${lust}, Honey`;
   if (n === 0) return 'Heute';
   if (n === 1) return 'Morgen';
   if (n < 7) return `In ${n} Tagen`;
@@ -47,7 +62,7 @@ const datum = (tag) => new Date(`${tag}T12:00`).toLocaleDateString('de-DE', { da
 
 function aufgabe(a, mitBild = true) {
   const text = mitBild ? `${k.pflanzenname(a.p)} ${k.VERB[a.art]}` : k.TITEL[a.art];
-  const mitte = `<strong>${h(text)}</strong><small class="${a.faellig < heute() ? 'spaet' : ''}">${wann(a.faellig)}</small>`;
+  const mitte = `<strong>${h(text)}</strong><small class="${a.faellig < heute() ? 'spaet' : ''}">${wann(a.faellig, a.art)}</small>`;
   return `<div class="zeile">${mitBild ? bild(a.p) : ''}
     ${mitBild ? `<a class="mitte" href="#pflanze/${a.p.id}">${mitte}</a>` : `<div class="mitte">${mitte}</div>`}
     <button class="haken" data-tu="erledigt" data-id="${a.p.id}" data-art="${a.art}" aria-label="${h(k.pflanzenname(a.p))} ${k.VERB[a.art]}: erledigt"></button></div>`;
@@ -71,7 +86,7 @@ const ansichten = {
     if (!alle.length) return `${kopf('Heute', '', zahnrad)}${abgleichKasten()}<div class="leer"><p>Hier stehen bald deine Aufgaben. Lege zuerst eine Pflanze an.</p><a class="knopf haupt" href="#neu">Pflanze hinzufügen</a></div>`;
     const dran = alle.filter((a) => a.faellig <= heute()), spaeter = alle.filter((a) => a.faellig > heute()).slice(0, 12);
     return `${kopf('Heute', '', zahnrad)}${abgleichKasten()}
-      <h2>Jetzt dran</h2>${dran.length ? `<div class="liste">${dran.map((a) => aufgabe(a)).join('')}</div>` : '<p class="leise">Alles versorgt.</p>'}
+      <h2>${dran.length && dran.every((a) => a.art === 'duengen') ? 'Hungry' : 'Thirsty'}</h2>${dran.length ? `<div class="liste">${dran.map((a) => aufgabe(a)).join('')}</div>` : `<p class="leise">${tagesspruch(ALLES_ERLEDIGT, heute())}</p>`}
       ${spaeter.length ? `<h2>Demnächst</h2><div class="liste">${spaeter.map((a) => aufgabe(a)).join('')}</div>` : ''}`;
   },
 
@@ -111,16 +126,16 @@ const ansichten = {
       <div class="stapel"><label class="feld">Spitzname (optional)<input id="neu-spitzname" value="${h(neu.spitzname)}" maxlength="60"></label>
       ${standortwahl(neu.standort)}
       <label class="kasten">Heute schon gegossen<input type="checkbox" id="gegossen" ${neu.gegossen ? 'checked' : ''}></label>
-      <button class="haupt" data-tu="anlegen">Pflanze speichern</button><button class="schlicht" data-tu="andere">Andere Pflanze wählen</button></div>
+      <button class="haupt" data-tu="anlegen">Yaaas, speichern!</button><button class="schlicht" data-tu="andere">Andere Pflanze wählen</button></div>
       <p><small>Die Termine richten sich automatisch nach Art, Standort und Jahreszeit.</small></p>`;
     return `${kopf('Neue Pflanze', 'neu-abbrechen')}${foto}
       ${neu.sucht ? '<p role="status">Pflanze wird erkannt …</p>' : `
       ${neu.fehler ? `<div class="hinweis warnung"><p>${h(neu.fehler)}</p></div>` : ''}
-      ${neu.treffer && !neu.hand ? `<h2>Welche ist es?</h2><div class="liste">${neu.treffer.map((t, i) => `<button class="zeile" data-tu="treffer" data-nr="${i}">${t.bild ? `<img class="bild" src="${h(t.bild)}" alt="">` : '<span class="bild" aria-hidden="true">🌿</span>'}<span class="mitte"><strong>${h(t.deutsch)}</strong><small><i>${h(t.art)}</i></small>${t.quelle ? `<small>Bild: ${h(t.quelle)}</small>` : ''}</span><b>${t.prozent}</b></button>`).join('')}</div>
+      ${neu.treffer && !neu.hand ? `<h2>Who is she?</h2><div class="liste">${neu.treffer.map((t, i) => `<button class="zeile" data-tu="treffer" data-nr="${i}">${t.bild ? `<img class="bild" src="${h(t.bild)}" alt="">` : '<span class="bild" aria-hidden="true">🌿</span>'}<span class="mitte"><strong>${h(t.deutsch)}</strong><small><i>${h(t.art)}</i></small>${t.quelle ? `<small>Bild: ${h(t.quelle)}</small>` : ''}</span><b>${t.prozent}</b></button>`).join('')}</div>
         <p><small>Erkennung durch <a href="https://plantnet.org" target="_blank" rel="noopener">Pl@ntNet</a></small></p>` : ''}
       <div class="stapel"><label><input type="file" id="fotowahl" accept="image/*"><span class="knopf breit ${neu.foto ? '' : 'haupt'}">${neu.foto ? 'Anderes Foto' : 'Foto machen oder auswählen'}</span></label>
       ${neu.hand ? `<label class="feld">Name der Pflanze<input id="name" autocomplete="off" autocorrect="off" placeholder="Zum Beispiel Monstera" value="${h(neu.text || '')}"></label><div id="vorschlaege">${vorschlaege(neu.text)}</div>`
-        : `<button data-tu="hand">${neu.treffer ? 'Keine davon, von Hand eintragen' : 'Von Hand eintragen'}</button>`}</div>
+        : `<button data-tu="hand">${neu.treffer ? 'Nope, not her. Von Hand eintragen' : 'Von Hand eintragen'}</button>`}</div>
       ${neu.foto ? '' : '<p><small>Am besten ein einzelnes Blatt oder eine Blüte, scharf und bei gutem Licht. Das Foto geht ohne Aufnahmeort zur Erkennung an Pl@ntNet.</small></p>'}`}`;
   },
 
@@ -155,7 +170,7 @@ const ansichten = {
       <h1>Deine Pflanzen, rechtzeitig versorgt</h1><p class="leise">Foto machen, Pflanze bestätigen, fertig. Um die Termine kümmert sich Pflanzendaddy.</p>
       <div class="stapel"><label class="feld">Schlüssel von Pl@ntNet für die Fotoerkennung<input id="start-schluessel" type="password" autocomplete="off"></label>
       <small>Kostenlos: Konto bei <a href="https://my.plantnet.org" target="_blank" rel="noopener">my.plantnet.org</a> anlegen, „API key“ kopieren und hier einsetzen. Das geht auch später in den Einstellungen.</small>
-      <button class="haupt" data-tu="loslegen">Loslegen</button></div>`;
+      <button class="haupt" data-tu="loslegen">Let’s go, Diva!</button></div>`;
   },
 };
 
@@ -244,7 +259,7 @@ const tun = {
     const p = pflanzeVon(id), vorher = { ...p.aufgaben[art] };
     k.erledigen(p, art, heute());
     await sichern(); zeigen();
-    sagen(`${k.pflanzenname(p)}: ${k.TITEL[art]} erledigt`, 'Rückgängig', async () => { if (pflanzeVon(id)) { k.rueckgaengig(p, art, vorher); await sichern(); zeigen(); } });
+    sagen(spruch(art === 'giessen' ? GEGOSSEN : GEDUENGT, k.pflanzenname(p)), 'Ups, zurück', async () => { if (pflanzeVon(id)) { k.rueckgaengig(p, art, vorher); await sichern(); zeigen(); } });
   },
   hand() { neu.hand = true; zeigen().then(() => document.getElementById('name')?.focus()); },
   treffer({ nr }) { neu.wahl = neu.treffer[nr]; zeigen(); },
@@ -261,7 +276,7 @@ const tun = {
   },
   async loeschen({ id }) {
     const p = pflanzeVon(id);
-    if (!confirm(`${k.pflanzenname(p)} mit Foto und Verlauf löschen?`)) return;
+    if (!await abschied(k.pflanzenname(p))) return;
     daten.pflanzen = daten.pflanzen.filter((x) => x.id !== id);
     await schreiben({ daten, [`foto-${id}`]: undefined }); gehe('pflanzen');
   },

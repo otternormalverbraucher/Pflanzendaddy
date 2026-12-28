@@ -96,3 +96,8 @@ ol { padding-left: 22px; margin: 0; } li { margin-bottom: 10px; } li::marker { f
 .liste > div > small:first-child { display: block; }
 .liste > a { display: flex; align-items: center; min-height: 48px; font-weight: 600; }
 .gross { max-height: 260px; }
+dialog { width: min(360px, calc(100vw - 32px)); padding: 22px; border: 0; border-radius: 22px; background: var(--flaeche); color: var(--text); }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+dialog h2 { margin: 0 0 8px; overflow-wrap: anywhere; }
+dialog button { flex-direction: column; min-height: 60px; }
+dialog button small { color: inherit; font-weight: 400; }

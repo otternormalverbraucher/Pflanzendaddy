@@ -1,0 +1,29 @@
+// Sprüche der App. Giftigkeit, Fehler, Sicherung und Pflegeanweisungen bleiben bewusst sachlich.
+export const GEGOSSEN = [
+  (n) => `Yaaas! ${n} ist hydrated`,
+  (n) => `${n} sagt: Danke, Daddy`,
+  (n) => `Werk! ${n} hatte ihren Drink`,
+  (n) => `Hydration check: ${n} serviert wieder`,
+];
+export const GEDUENGT = [
+  (n) => `${n} ist bereit für ihren Glow-up`,
+  (n) => `Dinner is served, ${n}`,
+  (n) => `${n} hat gegessen, und zwar alles`,
+  (n) => `Extra Nährstoffe, extra Drama: ${n}`,
+];
+export const ALLES_ERLEDIGT = [
+  'Slay! Alle sind versorgt',
+  'Zehn von zehn, Daddy. Alle sind versorgt',
+  'Niemand ist thirsty. Iconic',
+  'Alle versorgt. Jetzt bist du dran, Queen',
+];
+
+let letzter;
+/** Zufällig, aber nie zweimal derselbe Spruch hintereinander. */
+export function spruch(liste, name) {
+  const auswahl = liste.filter((s) => s !== letzter);
+  letzter = auswahl[Math.floor(Math.random() * auswahl.length)];
+  return letzter(name);
+}
+/** Wechselt täglich, damit der Text beim Neuzeichnen nicht springt. */
+export const tagesspruch = (liste, tag) => liste[Math.floor(Date.parse(tag) / 864e5) % liste.length];
