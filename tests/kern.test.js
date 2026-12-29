@@ -24,11 +24,11 @@ test('Düngepause und Karnivoren', () => {
 test('Artenliste vollständig und eindeutig', () => {
   const namen = k.EINTRAEGE.flatMap((e) => e.namen.map(k.normal));
   assert.equal(k.EINTRAEGE.length, 152); assert.equal(new Set(namen).size, namen.length);
-  for (const e of k.EINTRAEGE) { assert.ok(GRUPPEN[e.gruppe] && k.GIFT[e.tiere] && k.GIFT[e.kinder], e.deutsch); if (/[gs]/.test(e.tiere + e.kinder)) assert.ok(e.hinweis, e.deutsch); }
+  for (const e of k.EINTRAEGE) assert.ok(GRUPPEN[e.gruppe], e.deutsch);
 });
-test('Stufen der Zuordnung, Gift nie geraten', () => {
+test('Stufen der Zuordnung', () => {
   assert.equal(k.profil('Mentha × piperita').stufe, 'art'); assert.equal(k.profil('Monstera adansonii').stufe, 'gattung');
-  assert.equal(k.profil('Allium ursinum').kinder, '?'); assert.equal(k.profil('Rebutia x', null, 'Cactaceae').gruppe, 'kaktus');
+  assert.equal(k.profil('Allium ursinum').deutsch, null); assert.equal(k.profil('Rebutia x', null, 'Cactaceae').gruppe, 'kaktus');
   assert.equal(k.profil('').stufe, 'allgemein'); assert.equal(k.suche('fenst')[0].deutsch, 'Fensterblatt');
 });
 test('Gießen später zurücknehmen: Termin zählt ab dem Mal davor', () => {

@@ -3,7 +3,7 @@
 Private Web-App zur Pflanzenpflege für das iPhone. Kein Server, keine Kosten: Pflanzen, Fotos und der Schlüssel für Pl@ntNet bleiben im Browserspeicher des Geräts.
 
 - `kern.js` Termine, Artenzuordnung, Austausch mit „Erinnerungen“ (reine Logik)
-- `arten.js` eigene Pflegeliste. Giftangaben sind nicht mit einer Giftdatenbank abgeglichen.
+- `arten.js` eigene Pflegeliste.
 - `liste.js` Gießliste für die Urlaubshilfe als Bild und PDF
 - `app.js`, `speicher.js`, `sw.js` Oberfläche, Speicher, Offline-Betrieb
 

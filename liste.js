@@ -8,6 +8,8 @@ const FETT = '"Courier Prime","Courier New",monospace', TEXT = '-apple-system,sy
 const alsDatum = (tag) => new Date(`${tag}T12:00`);
 const lang = (tag) => alsDatum(tag).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
 const kurz = (tag) => alsDatum(tag).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
+const zahl = (n) => n.toLocaleString('de-DE');
+export const mengentext = (m) => (m.art === 'topf' ? `${m.wort}, ${m.tauchbad ? 'nimmt ' : ''}etwa ${zahl(m.von)} bis ${zahl(m.bis)} ml${m.tauchbad ? ' auf' : ''}` : m.wort);
 export const wo = (p) => [p.ort, p.platz, p.standort === 'draussen' ? 'draußen' : 'drinnen'].filter(Boolean).join(', ');
 const nachZimmer = (a, b) => (a.ort || '\uffff').localeCompare(b.ort || '\uffff', 'de') || (a.platz || '').localeCompare(b.platz || '', 'de') || k.pflanzenname(a).localeCompare(k.pflanzenname(b), 'de');
 
@@ -92,11 +94,12 @@ export async function seiten(pflanzen, u, plan) {
   if (dran.length) titel('So mögen sie es', 280);
   for (const p of dran) {
     const g = GRUPPEN[k.profil(p.art, p.gattung, p.familie).gruppe];
-    platz(180); bild(p, R, y, 130);
+    platz(260); bild(p, R, y, 130);
     let py = y;
     py += name(p, R + 156, py, 34, B - 2 * R - 156, 1);
     py += schreibe(p.spitzname ? `${p.deutsch}, ${wo(p)}` : wo(p), R + 156, py, { px: 26, ton: F.leise, breite: B - 2 * R - 156, max: 1 }) + 4;
     py += schreibe(k.tank(p) ? 'Topf mit Wassertank: Erst auffüllen, wenn die Anzeige auf Minimum steht.' : g.wasser + (p.standort === 'draussen' ? ' Nach starkem Regen auslassen.' : ''), R + 156, py, { px: 28, breite: B - 2 * R - 156, max: 3 });
+    if (!k.tank(p)) py += schreibe(`${mengentext(k.giessmenge(p, u.von))}. ${k.giessart(p)[0]}.`, R + 156, py, { px: 28, dick: 600, breite: B - 2 * R - 156, max: 2 });
     y = Math.max(y + 130, py) + 26;
   }
   const nicht = pflanzen.filter((p) => !dran.includes(p)).sort(nachZimmer);

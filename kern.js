@@ -1,13 +1,9 @@
 // Reine Logik ohne Browser. Tage sind Texte der Form JJJJ-MM-TT, damit Zeitumstellungen keine Rolle spielen.
-import { TABELLE, GRUPPEN, FAMILIEN, SUBSTRAT } from './arten.js';
+import { TABELLE, GRUPPEN, FAMILIEN, SUBSTRAT, WASSERANTEIL, GIESSART, GIESSART_GRUPPE } from './arten.js';
 
 export const ARTEN = ['giessen', 'duengen'];
 export const VERB = { giessen: 'gießen', duengen: 'düngen' };
 export const TITEL = { giessen: 'Gießen', duengen: 'Düngen' };
-export const GIFT = {
-  u: 'Gilt als ungiftig', l: 'Leicht giftig oder reizend', g: 'Giftig', s: 'Stark giftig',
-  '?': 'Nicht bekannt, vorsichtshalber außer Reichweite stellen',
-};
 
 // ---------- Tage ----------
 const zwei = (n) => String(n).padStart(2, '0');
@@ -57,8 +53,8 @@ function inDuengezeit(tag, g) {
 export const normal = (s) => (s || '').toLowerCase().replaceAll('×', 'x').replaceAll(' x ', ' ').trim().split(/\s+/).join(' ');
 
 export const EINTRAEGE = TABELLE.trim().split('\n').map((zeile) => {
-  const [namen, deutsch, gruppe, tiere, kinder, hinweis] = zeile.split('|').map((f) => f.trim());
-  return { namen: namen.split(';').map((n) => n.trim()), deutsch, gruppe, tiere, kinder, hinweis };
+  const [namen, deutsch, gruppe] = zeile.split('|').map((f) => f.trim());
+  return { namen: namen.split(';').map((n) => n.trim()), deutsch, gruppe };
 });
 const index = new Map(), deutschIndex = new Map(), gattungsbeispiel = new Map();
 for (const e of EINTRAEGE) {
@@ -77,8 +73,8 @@ export function profil(art, gattung, familie) {
   if (genau) return { ...genau, herkunft: 'Angaben für diese Art', stufe: 'art' };
   const ganz = index.get(`${g} *`);
   if (ganz) return { ...ganz, herkunft: 'Angaben für die Gattung', stufe: 'gattung' };
-  const unbekannt = { deutsch: null, tiere: '?', kinder: '?', hinweis: '' };
-  // Nur eine andere Art der Gattung ist bekannt: Pflege übernehmen, Giftigkeit ausdrücklich nicht.
+  const unbekannt = { deutsch: null };
+  // Nur eine andere Art der Gattung ist bekannt: Pflege übernehmen.
   const beispiel = g && gattungsbeispiel.get(g);
   if (beispiel) return { ...unbekannt, gruppe: beispiel.gruppe, herkunft: 'Pflege nach einer verwandten Art', stufe: 'gattung' };
   const f = FAMILIEN[normal(familie)];
@@ -87,8 +83,9 @@ export function profil(art, gattung, familie) {
 }
 
 /** Passende Erde: erst nach Gattung, sonst nach Pflegegruppe. Von Hand Eingetragenes kann auch der deutsche Name sein. */
+const gattungVon = ({ art, gattung }) => { const e = deutschIndex.get(normal(art)); return normal(e ? e.namen[0] : gattung || art).split(' ')[0]; };
 export function substrat({ art, gattung, familie }) {
-  const e = deutschIndex.get(normal(art)), g = normal(e ? e.namen[0] : gattung || art).split(' ')[0];
+  const g = gattungVon({ art, gattung });
   return SUBSTRAT[g] || GRUPPEN[profil(art, gattung, familie).gruppe].substrat;
 }
 
@@ -175,6 +172,32 @@ export function pflegeSauber(p) {
   p.pflege = gut;
   const f = p.lern?.faktor; if (Number.isFinite(f)) p.lern = { faktor: grenze(f, 0.5, 2), vor: grenze(f, 0.5, 2) }; else delete p.lern;
   if (!/^\d{4}-\d\d-\d\d$/.test(p.tankSeit)) delete p.tankSeit;
+}
+
+// ---------- Wassermenge ----------
+/** Übliches Volumen in ml je Topfgröße. Ohne Angabe gilt ein mittlerer Topf. */
+const VOLUMEN = { klein: 500, mittel: 1700, gross: 6000 };
+const runden = (ml) => { const s = ml < 100 ? 10 : ml < 400 ? 25 : ml < 1000 ? 50 : 100; return Math.max(10, Math.round(ml / s) * s); };
+/** Richtwert für einmal Gießen: { wort, von, bis } in ml. Bei Tank, Beet und Tillandsien gibt es keine ml, dann steht der Grund in „art“. */
+export function giessmenge(p, heute) {
+  const g = gruppeVon(p), a = p.pflege || {};
+  if (tank(p)) return { art: 'tank', wort: 'Bis zur Markierung Maximum' };
+  if (gattungVon(p) === 'tillandsia') return { art: 'luft', wort: 'Nur rundum befeuchten' };
+  if (p.standort === 'draussen' && ['staude', 'gehoelz', 'zwiebel', 'moorbeet'].includes(g) && !a.topf && !a.material && !a.groesse) return { art: 'beet', wort: 'Im Beet etwa 10 bis 15 Liter je m²' };
+  if (g === 'karnivore' && gattungVon(p) !== 'nepenthes' && a.topf !== 'ohne') return { art: 'stand', wort: winteranteil(monat(heute)) > 0.5 ? 'Wenig, nur feucht halten' : '1 bis 2 cm hoch im Untersetzer' };
+  let anteil = WASSERANTEIL[g] * (1 - 0.2 * winteranteil(monat(heute)));
+  if (a.topf === 'ohne') anteil *= 0.6; // Überschuss kann nicht ablaufen
+  if (a.material === 'ton') anteil *= 1.1; // die Topfwand saugt mit
+  if (a.substrat === 'luftig' || a.substrat === 'mineralisch') anteil *= ERWARTET.substrat(g) === a.substrat ? 1 : 0.85; // speichert weniger
+  const ml = anteil * (VOLUMEN[a.groesse] || VOLUMEN.mittel);
+  return { art: 'topf', wort: anteil < 0.115 ? 'Wenig' : anteil < 0.175 ? 'Mittel' : 'Viel', von: runden(ml * 0.85), bis: runden(ml * 1.15), tauchbad: giessart(p)[0] === 'Tauchbad', geschaetzt: !Object.hasOwn(VOLUMEN, a.groesse || '') };
+}
+/** [Kurzform, Erklärung] */
+export function giessart(p) {
+  if (tank(p)) return ['In den Wassertank', 'Den Einfüllstutzen nutzen. In den ersten Wochen nach dem Umtopfen zusätzlich von oben gießen, bis die Wurzeln das Wasser erreichen.'];
+  const art = GIESSART[gattungVon(p)] || GIESSART_GRUPPE[gruppeVon(p)] || GIESSART_GRUPPE.allgemein;
+  if (p.pflege?.topf !== 'ohne' || art[0].startsWith('Besprühen')) return art;
+  return ['Schluckweise auf die Erde', `Ohne Abflussloch kann nichts ablaufen: Gieß in kleinen Portionen${['Von unten', 'Tauchbad'].includes(art[0]) ? ' am Topfrand, Blätter und Herz bleiben trocken' : ''} und warte, bis alles eingezogen ist.`];
 }
 
 // ---------- Aufgaben ----------

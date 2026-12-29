@@ -1,158 +1,157 @@
-// Pflegeliste. Zeile: Namen (mit ; getrennt, „Gattung *“ = ganze Gattung) | Deutsch | Gruppe | Tiere | Kinder | Hinweis
-// Giftigkeit: u ungiftig, l leicht, g giftig, s stark, ? unbekannt. Nicht mit einer Giftdatenbank abgeglichen.
+// Pflegeliste. Zeile: Namen (mit ; getrennt, „Gattung *“ = ganze Gattung) | Deutsch | Gruppe
 export const TABELLE = `
-Monstera deliciosa; Monstera *|Fensterblatt|tropisch|g|g|Der Saft reizt Haut, Mund und Rachen.
-Epipremnum aureum; Epipremnum pinnatum; Epipremnum *|Efeutute|tropisch|g|g|Der Saft reizt Haut, Mund und Rachen.
-Scindapsus pictus; Scindapsus *|Gefleckte Efeutute|tropisch|g|g|Der Saft reizt Haut, Mund und Rachen.
-Philodendron hederaceum; Philodendron *; Thaumatophyllum *|Philodendron|tropisch|g|g|Der Saft reizt Haut, Mund und Rachen.
-Dieffenbachia seguine; Dieffenbachia *|Dieffenbachie|tropisch|g|g|Kann Mund und Rachen stark anschwellen lassen. Beim Schneiden Handschuhe tragen.
-Aglaonema commutatum; Aglaonema *|Kolbenfaden|tropisch|g|g|Der Saft reizt Haut, Mund und Rachen.
-Syngonium podophyllum; Syngonium *|Purpurtute|tropisch|g|g|Der Saft reizt Haut, Mund und Rachen.
-Alocasia *|Alokasie|feucht|g|g|Der Saft reizt Haut, Mund und Rachen.
-Caladium *|Buntwurz|feucht|g|g|Der Saft reizt Haut, Mund und Rachen.
-Spathiphyllum wallisii; Spathiphyllum *|Einblatt|feucht|g|g|Der Saft reizt Haut, Mund und Rachen.
-Anthurium andraeanum; Anthurium *|Flamingoblume|tropisch|g|g|Der Saft reizt Haut, Mund und Rachen.
-Zantedeschia aethiopica; Zantedeschia *|Calla|feucht|g|g|Der Saft reizt Haut, Mund und Rachen.
-Zamioculcas zamiifolia; Zamioculcas *|Glücksfeder|trocken|g|l|Der Saft kann Haut und Schleimhäute reizen.
-Dracaena trifasciata; Sansevieria trifasciata; Sansevieria *|Bogenhanf|trocken|g|l|Kann Übelkeit und Erbrechen auslösen.
-Dracaena marginata; Dracaena reflexa; Dracaena fragrans; Dracaena *|Drachenbaum|tropisch|g|l|Vor allem für Katzen und Hunde unverträglich.
-Yucca gigantea; Yucca elephantipes; Yucca *|Yucca-Palme|trocken|g|l|Kann bei Tieren Erbrechen auslösen. Spitze Blätter.
-Beaucarnea recurvata|Elefantenfuß|trocken|u|u|
-Cordyline fruticosa; Cordyline *|Keulenlilie|tropisch|g|l|Kann bei Tieren Erbrechen auslösen.
-Ficus elastica|Gummibaum|tropisch|g|l|Der Milchsaft reizt Haut und Magen.
-Ficus benjamina|Birkenfeige|tropisch|g|l|Der Milchsaft reizt Haut und Magen und kann Allergien auslösen.
-Ficus lyrata|Geigenfeige|tropisch|g|l|Der Milchsaft reizt Haut und Magen.
-Ficus microcarpa; Ficus *|Ficus|tropisch|g|l|Der Milchsaft reizt Haut und Magen.
-Ficus carica|Echte Feige|kuebel|l|l|Milchsaft und Sonne zusammen können Hautreizungen auslösen. Reife Früchte sind essbar.
-Chlorophytum comosum|Grünlilie|tropisch|u|u|
-Pilea peperomioides; Pilea *|Ufopflanze|tropisch|u|u|
-Peperomia obtusifolia; Peperomia *|Zwergpfeffer|tropisch|u|u|
-Goeppertia *; Calathea *|Korbmarante|feucht|u|u|
-Maranta leuconeura; Maranta *|Pfeilwurz|feucht|u|u|
-Ctenanthe *; Stromanthe *|Kammmarante|feucht|u|u|
-Fittonia albivenis; Fittonia *|Mosaikpflanze|feucht|u|u|
-Hypoestes phyllostachya|Punktblume|feucht|u|u|
-Soleirolia soleirolii|Bubikopf|feucht|u|u|
-Cyperus alternifolius|Zyperngras|feucht|u|u|
-Aspidistra elatior|Schusterpalme|tropisch|u|u|
-Fatsia japonica|Zimmeraralie|tropisch|u|u|
-Schefflera arboricola; Heptapleurum arboricola; Schefflera *|Strahlenaralie|tropisch|g|l|Der Saft reizt Haut und Schleimhäute.
-Hedera helix; Hedera *|Efeu|tropisch|g|g|Blätter und Beeren sind giftig, der Saft reizt die Haut.
-Codiaeum variegatum|Wunderstrauch|tropisch|g|g|Der Milchsaft reizt Haut und Magen.
-Tradescantia zebrina; Tradescantia *|Dreimasterblume|tropisch|l|l|Der Saft kann die Haut reizen.
-Hoya carnosa; Hoya *|Wachsblume|tropisch|u|u|
-Pachira aquatica|Glückskastanie|tropisch|u|u|
-Radermachera sinica|Zimmeresche|tropisch|u|u|
-Musa acuminata; Musa *|Banane|kuebel|u|u|
-Strelitzia reginae; Strelitzia nicolai; Strelitzia *|Strelitzie|kuebel|l|l|Vor allem Samen und Blüten können Übelkeit auslösen.
-Oxalis triangularis|Dreieckiger Glücksklee|bluehend|g|l|Enthält Oxalsäure.
-Coleus scutellarioides; Plectranthus scutellarioides; Solenostemon scutellarioides|Buntnessel|feucht|l|l|Kann bei Tieren Erbrechen auslösen.
-Asparagus setaceus; Asparagus densiflorus|Zierspargel|tropisch|l|l|Die Beeren sind unverträglich.
-Phalaenopsis amabilis; Phalaenopsis *|Schmetterlingsorchidee|orchidee|u|u|
-Cymbidium *|Kahnorchidee|orchidee|u|u|
-Dendrobium *|Dendrobie|orchidee|u|u|
-Cattleya *|Cattleya|orchidee|u|u|
-Nephrolepis exaltata; Nephrolepis *|Schwertfarn|farn|u|u|
-Asplenium nidus; Asplenium antiquum|Nestfarn|farn|u|u|
-Adiantum raddianum; Adiantum capillus-veneris|Frauenhaarfarn|farn|u|u|
-Platycerium bifurcatum|Geweihfarn|farn|u|u|
-Chamaedorea elegans|Bergpalme|palme|u|u|
-Chrysalidocarpus lutescens; Dypsis lutescens|Goldfruchtpalme|palme|u|u|
-Howea forsteriana|Kentiapalme|palme|u|u|
-Phoenix canariensis; Phoenix roebelenii; Phoenix dactylifera|Dattelpalme|palme|u|u|Spitze Dornen am Blattansatz.
-Cycas revoluta; Cycas *|Palmfarn|trocken|s|s|Alle Teile sind lebensgefährlich giftig, besonders die Samen.
-Crassula ovata|Geldbaum|sukkulente|g|l|Kann bei Hunden und Katzen Erbrechen auslösen.
-Echeveria *|Echeverie|sukkulente|u|u|
-Haworthia *; Haworthiopsis *|Haworthie|sukkulente|u|u|
-Sempervivum tectorum; Sempervivum *|Hauswurz|sukkulente|u|u|
-Sedum morganianum|Affenschwanz|sukkulente|u|u|
-Aloe vera; Aloe *|Aloe|sukkulente|g|l|Der gelbe Saft unter der Blattrinde wirkt stark abführend.
-Kalanchoe blossfeldiana; Kalanchoe *|Kalanchoe|sukkulente|g|g|Enthält Stoffe, die auf das Herz wirken.
-Curio rowleyanus; Senecio rowleyanus|Erbsenpflanze|sukkulente|g|g|Kann die Leber schädigen. Die runden Blätter sind für Kinder verlockend.
-Euphorbia milii|Christusdorn|sukkulente|g|g|Der Milchsaft reizt Haut und Augen stark. Spitze Dornen.
-Euphorbia pulcherrima|Weihnachtsstern|bluehend|l|l|Der Milchsaft kann Haut und Magen reizen.
-Euphorbia *|Wolfsmilch|sukkulente|g|g|Der Milchsaft reizt Haut und Augen stark.
-Schlumbergera truncata; Schlumbergera *|Weihnachtskaktus|bluehend|u|u|
-Opuntia ficus-indica; Opuntia *|Feigenkaktus|kaktus|u|u|Verletzungsgefahr durch feine Stacheln.
-Mammillaria *|Warzenkaktus|kaktus|u|u|Verletzungsgefahr durch Stacheln.
-Kroenleinia grusonii; Echinocactus grusonii|Schwiegermutterstuhl|kaktus|u|u|Verletzungsgefahr durch Stacheln.
-Streptocarpus ionanthus; Saintpaulia ionantha; Saintpaulia *|Usambaraveilchen|bluehend|u|u|
-Begonia rex; Begonia maculata; Begonia *|Begonie|bluehend|g|l|Enthält Oxalsäure, vor allem in der Knolle.
-Cyclamen persicum; Cyclamen *|Alpenveilchen|bluehend|g|g|Besonders die Knolle ist giftig.
-Hippeastrum *|Ritterstern (Amaryllis)|zwiebel|g|g|Besonders die Zwiebel ist giftig.
-Clivia miniata|Klivie|bluehend|g|g|Alle Teile sind giftig, besonders der Wurzelstock.
-Hibiscus rosa-sinensis|Zimmerhibiskus|bluehend|u|u|
-Gardenia jasminoides|Gardenie|moorbeet|l|l|Kann bei Tieren Erbrechen auslösen.
-Impatiens walleriana|Fleißiges Lieschen|balkon|u|u|
-Guzmania *; Vriesea *|Bromelie|bromelie|u|u|
-Tillandsia *|Tillandsie|bromelie|u|u|
-Dionaea muscipula|Venusfliegenfalle|karnivore|u|u|
-Nepenthes *|Kannenpflanze|karnivore|u|u|
-Ocimum basilicum|Basilikum|kraeuterFrisch|u|u|
-Petroselinum crispum|Petersilie|kraeuterFrisch|l|u|In großen Mengen für Tiere unverträglich.
-Allium schoenoprasum|Schnittlauch|kraeuterFrisch|g|u|Für Hunde und Katzen giftig wie alle Zwiebelgewächse.
-Mentha spicata; Mentha piperita; Mentha *|Minze|kraeuterFrisch|l|u|In großen Mengen für Tiere unverträglich.
-Coriandrum sativum|Koriander|kraeuterFrisch|u|u|
-Anethum graveolens|Dill|kraeuterFrisch|u|u|
-Melissa officinalis|Zitronenmelisse|kraeuterFrisch|u|u|
-Salvia rosmarinus; Rosmarinus officinalis|Rosmarin|kraeuterMediterran|u|u|
-Thymus vulgaris; Thymus citriodorus|Thymian|kraeuterMediterran|u|u|
-Salvia officinalis|Salbei|kraeuterMediterran|u|u|
-Origanum vulgare; Origanum majorana|Oregano|kraeuterMediterran|l|u|Kann bei Tieren Magenreizungen auslösen.
-Lavandula angustifolia; Lavandula stoechas; Lavandula *|Lavendel|kraeuterMediterran|l|u|In großen Mengen für Tiere unverträglich.
-Laurus nobilis|Lorbeer|kuebel|l|u|Kann bei Tieren Erbrechen auslösen.
-Citrus limon; Citrus *|Zitruspflanze|kuebel|l|u|Schale und Blätter enthalten ätherische Öle, die Tiere schlecht vertragen.
-Olea europaea|Olivenbaum|kuebel|u|u|
-Nerium oleander|Oleander|kuebel|s|s|Alle Teile sind lebensgefährlich giftig und wirken auf das Herz.
-Brugmansia *; Datura *|Engelstrompete|kuebel|s|s|Alle Teile sind lebensgefährlich giftig.
-Lantana camara|Wandelröschen|kuebel|g|g|Besonders unreife Beeren sind giftig.
-Bougainvillea glabra; Bougainvillea spectabilis; Bougainvillea *|Bougainvillea|kuebel|l|l|Dornen und Saft können die Haut reizen.
-Agapanthus africanus; Agapanthus praecox; Agapanthus *|Schmucklilie|kuebel|g|l|Der Saft reizt die Schleimhäute.
-Camellia japonica|Kamelie|moorbeet|u|u|
-Rhododendron simsii; Rhododendron *|Rhododendron und Azalee|moorbeet|s|s|Alle Teile sind giftig und wirken auf Herz und Kreislauf.
-Hydrangea macrophylla; Hydrangea *|Hortensie|moorbeet|g|l|Kann Magenbeschwerden auslösen.
-Vaccinium corymbosum|Heidelbeere|moorbeet|u|u|
-Pelargonium zonale; Pelargonium hortorum; Pelargonium peltatum; Pelargonium *|Geranie|balkon|l|l|Kann bei Tieren Erbrechen auslösen.
-Petunia hybrida; Petunia *|Petunie|balkon|u|u|
-Fuchsia magellanica; Fuchsia *|Fuchsie|balkon|u|u|
-Lobelia erinus; Lobelia *|Männertreu|balkon|g|g|Alle Teile sind giftig.
-Tagetes patula; Tagetes erecta; Tagetes *|Studentenblume|balkon|l|l|Der Saft kann die Haut reizen.
-Calendula officinalis|Ringelblume|balkon|u|u|
-Viola tricolor; Viola wittrockiana; Viola cornuta|Stiefmütterchen und Hornveilchen|balkon|u|u|
-Solanum lycopersicum; Lycopersicon esculentum|Tomate|gemuese|g|g|Blätter, Stiele und grüne Früchte sind giftig, reife Tomaten nicht.
-Capsicum annuum; Capsicum chinense|Paprika und Chili|gemuese|l|l|Schärfe reizt Augen und Schleimhäute, grüne Teile sind unverträglich.
-Cucumis sativus|Gurke|gemuese|u|u|
-Cucurbita pepo|Zucchini und Kürbis|gemuese|u|u|Bitter schmeckende Früchte nicht essen.
-Lactuca sativa|Salat|gemuese|u|u|
-Fragaria ananassa; Fragaria vesca; Fragaria *|Erdbeere|gemuese|u|u|
-Helianthus annuus|Sonnenblume|balkon|u|u|
-Dahlia pinnata; Dahlia *|Dahlie|balkon|l|l|Kann Haut und Magen reizen.
-Chrysanthemum indicum; Chrysanthemum morifolium; Chrysanthemum *|Chrysantheme|balkon|g|l|Kann Haut und Magen reizen.
-Primula vulgaris; Primula *|Primel|bluehend|l|l|Kann die Haut reizen.
-Hosta *|Funkie|staude|g|u|Für Hunde und Katzen unverträglich.
-Paeonia lactiflora; Paeonia officinalis; Paeonia *|Pfingstrose|staude|l|l|Kann Magenbeschwerden auslösen.
-Hemerocallis fulva; Hemerocallis *|Taglilie|staude|s|u|Für Katzen lebensgefährlich, schon in kleinen Mengen.
-Helleborus niger; Helleborus *|Christrose|staude|s|s|Alle Teile sind stark giftig.
-Digitalis purpurea; Digitalis *|Fingerhut|staude|s|s|Alle Teile sind lebensgefährlich giftig und wirken auf das Herz.
-Aconitum napellus; Aconitum *|Eisenhut|staude|s|s|Schon Berühren kann gefährlich sein. Lebensgefährlich giftig.
-Clematis vitalba; Clematis *|Waldrebe|staude|g|g|Der Saft reizt Haut und Schleimhäute.
-Lilium candidum; Lilium *|Lilie|zwiebel|s|l|Für Katzen lebensgefährlich, schon Blütenstaub oder Blumenwasser.
-Tulipa gesneriana; Tulipa *|Tulpe|zwiebel|g|l|Besonders die Zwiebel ist giftig.
-Narcissus pseudonarcissus; Narcissus *|Narzisse|zwiebel|g|g|Besonders die Zwiebel ist giftig.
-Hyacinthus orientalis|Hyazinthe|zwiebel|g|g|Besonders die Zwiebel ist giftig und reizt die Haut.
-Convallaria majalis|Maiglöckchen|staude|s|s|Alle Teile sind lebensgefährlich giftig und wirken auf das Herz.
-Colchicum autumnale; Colchicum *|Herbstzeitlose|zwiebel|s|s|Alle Teile sind lebensgefährlich giftig.
-Rosa chinensis; Rosa *|Rose|gehoelz|u|u|Verletzungsgefahr durch Stacheln.
-Acer palmatum|Fächerahorn|gehoelz|u|u|
-Buxus sempervirens; Buxus *|Buchsbaum|gehoelz|g|g|Alle Teile sind giftig.
-Prunus laurocerasus|Kirschlorbeer|gehoelz|g|g|Blätter und Samen setzen Blausäure frei.
-Taxus baccata; Taxus *|Eibe|gehoelz|s|s|Fast alle Teile sind lebensgefährlich giftig, besonders Nadeln und Samen.
-Thuja occidentalis; Thuja *|Lebensbaum|gehoelz|g|g|Enthält das giftige Thujon.
-Ilex aquifolium|Stechpalme|gehoelz|g|g|Besonders die Beeren sind giftig.
-Wisteria sinensis; Wisteria *|Blauregen|gehoelz|g|g|Besonders Samen und Schoten sind giftig.
-Vitis vinifera|Weinrebe|gehoelz|g|u|Trauben und Rosinen sind für Hunde gefährlich.
-Syringa vulgaris|Flieder|gehoelz|u|u|
-Rubus idaeus|Himbeere|gehoelz|u|u|
+Monstera deliciosa; Monstera *|Fensterblatt|tropisch
+Epipremnum aureum; Epipremnum pinnatum; Epipremnum *|Efeutute|tropisch
+Scindapsus pictus; Scindapsus *|Gefleckte Efeutute|tropisch
+Philodendron hederaceum; Philodendron *; Thaumatophyllum *|Philodendron|tropisch
+Dieffenbachia seguine; Dieffenbachia *|Dieffenbachie|tropisch
+Aglaonema commutatum; Aglaonema *|Kolbenfaden|tropisch
+Syngonium podophyllum; Syngonium *|Purpurtute|tropisch
+Alocasia *|Alokasie|feucht
+Caladium *|Buntwurz|feucht
+Spathiphyllum wallisii; Spathiphyllum *|Einblatt|feucht
+Anthurium andraeanum; Anthurium *|Flamingoblume|tropisch
+Zantedeschia aethiopica; Zantedeschia *|Calla|feucht
+Zamioculcas zamiifolia; Zamioculcas *|Glücksfeder|trocken
+Dracaena trifasciata; Sansevieria trifasciata; Sansevieria *|Bogenhanf|trocken
+Dracaena marginata; Dracaena reflexa; Dracaena fragrans; Dracaena *|Drachenbaum|tropisch
+Yucca gigantea; Yucca elephantipes; Yucca *|Yucca-Palme|trocken
+Beaucarnea recurvata|Elefantenfuß|trocken
+Cordyline fruticosa; Cordyline *|Keulenlilie|tropisch
+Ficus elastica|Gummibaum|tropisch
+Ficus benjamina|Birkenfeige|tropisch
+Ficus lyrata|Geigenfeige|tropisch
+Ficus microcarpa; Ficus *|Ficus|tropisch
+Ficus carica|Echte Feige|kuebel
+Chlorophytum comosum|Grünlilie|tropisch
+Pilea peperomioides; Pilea *|Ufopflanze|tropisch
+Peperomia obtusifolia; Peperomia *|Zwergpfeffer|tropisch
+Goeppertia *; Calathea *|Korbmarante|feucht
+Maranta leuconeura; Maranta *|Pfeilwurz|feucht
+Ctenanthe *; Stromanthe *|Kammmarante|feucht
+Fittonia albivenis; Fittonia *|Mosaikpflanze|feucht
+Hypoestes phyllostachya|Punktblume|feucht
+Soleirolia soleirolii|Bubikopf|feucht
+Cyperus alternifolius|Zyperngras|feucht
+Aspidistra elatior|Schusterpalme|tropisch
+Fatsia japonica|Zimmeraralie|tropisch
+Schefflera arboricola; Heptapleurum arboricola; Schefflera *|Strahlenaralie|tropisch
+Hedera helix; Hedera *|Efeu|tropisch
+Codiaeum variegatum|Wunderstrauch|tropisch
+Tradescantia zebrina; Tradescantia *|Dreimasterblume|tropisch
+Hoya carnosa; Hoya *|Wachsblume|tropisch
+Pachira aquatica|Glückskastanie|tropisch
+Radermachera sinica|Zimmeresche|tropisch
+Musa acuminata; Musa *|Banane|kuebel
+Strelitzia reginae; Strelitzia nicolai; Strelitzia *|Strelitzie|kuebel
+Oxalis triangularis|Dreieckiger Glücksklee|bluehend
+Coleus scutellarioides; Plectranthus scutellarioides; Solenostemon scutellarioides|Buntnessel|feucht
+Asparagus setaceus; Asparagus densiflorus|Zierspargel|tropisch
+Phalaenopsis amabilis; Phalaenopsis *|Schmetterlingsorchidee|orchidee
+Cymbidium *|Kahnorchidee|orchidee
+Dendrobium *|Dendrobie|orchidee
+Cattleya *|Cattleya|orchidee
+Nephrolepis exaltata; Nephrolepis *|Schwertfarn|farn
+Asplenium nidus; Asplenium antiquum|Nestfarn|farn
+Adiantum raddianum; Adiantum capillus-veneris|Frauenhaarfarn|farn
+Platycerium bifurcatum|Geweihfarn|farn
+Chamaedorea elegans|Bergpalme|palme
+Chrysalidocarpus lutescens; Dypsis lutescens|Goldfruchtpalme|palme
+Howea forsteriana|Kentiapalme|palme
+Phoenix canariensis; Phoenix roebelenii; Phoenix dactylifera|Dattelpalme|palme
+Cycas revoluta; Cycas *|Palmfarn|trocken
+Crassula ovata|Geldbaum|sukkulente
+Echeveria *|Echeverie|sukkulente
+Haworthia *; Haworthiopsis *|Haworthie|sukkulente
+Sempervivum tectorum; Sempervivum *|Hauswurz|sukkulente
+Sedum morganianum|Affenschwanz|sukkulente
+Aloe vera; Aloe *|Aloe|sukkulente
+Kalanchoe blossfeldiana; Kalanchoe *|Kalanchoe|sukkulente
+Curio rowleyanus; Senecio rowleyanus|Erbsenpflanze|sukkulente
+Euphorbia milii|Christusdorn|sukkulente
+Euphorbia pulcherrima|Weihnachtsstern|bluehend
+Euphorbia *|Wolfsmilch|sukkulente
+Schlumbergera truncata; Schlumbergera *|Weihnachtskaktus|bluehend
+Opuntia ficus-indica; Opuntia *|Feigenkaktus|kaktus
+Mammillaria *|Warzenkaktus|kaktus
+Kroenleinia grusonii; Echinocactus grusonii|Schwiegermutterstuhl|kaktus
+Streptocarpus ionanthus; Saintpaulia ionantha; Saintpaulia *|Usambaraveilchen|bluehend
+Begonia rex; Begonia maculata; Begonia *|Begonie|bluehend
+Cyclamen persicum; Cyclamen *|Alpenveilchen|bluehend
+Hippeastrum *|Ritterstern (Amaryllis)|zwiebel
+Clivia miniata|Klivie|bluehend
+Hibiscus rosa-sinensis|Zimmerhibiskus|bluehend
+Gardenia jasminoides|Gardenie|moorbeet
+Impatiens walleriana|Fleißiges Lieschen|balkon
+Guzmania *; Vriesea *|Bromelie|bromelie
+Tillandsia *|Tillandsie|bromelie
+Dionaea muscipula|Venusfliegenfalle|karnivore
+Nepenthes *|Kannenpflanze|karnivore
+Ocimum basilicum|Basilikum|kraeuterFrisch
+Petroselinum crispum|Petersilie|kraeuterFrisch
+Allium schoenoprasum|Schnittlauch|kraeuterFrisch
+Mentha spicata; Mentha piperita; Mentha *|Minze|kraeuterFrisch
+Coriandrum sativum|Koriander|kraeuterFrisch
+Anethum graveolens|Dill|kraeuterFrisch
+Melissa officinalis|Zitronenmelisse|kraeuterFrisch
+Salvia rosmarinus; Rosmarinus officinalis|Rosmarin|kraeuterMediterran
+Thymus vulgaris; Thymus citriodorus|Thymian|kraeuterMediterran
+Salvia officinalis|Salbei|kraeuterMediterran
+Origanum vulgare; Origanum majorana|Oregano|kraeuterMediterran
+Lavandula angustifolia; Lavandula stoechas; Lavandula *|Lavendel|kraeuterMediterran
+Laurus nobilis|Lorbeer|kuebel
+Citrus limon; Citrus *|Zitruspflanze|kuebel
+Olea europaea|Olivenbaum|kuebel
+Nerium oleander|Oleander|kuebel
+Brugmansia *; Datura *|Engelstrompete|kuebel
+Lantana camara|Wandelröschen|kuebel
+Bougainvillea glabra; Bougainvillea spectabilis; Bougainvillea *|Bougainvillea|kuebel
+Agapanthus africanus; Agapanthus praecox; Agapanthus *|Schmucklilie|kuebel
+Camellia japonica|Kamelie|moorbeet
+Rhododendron simsii; Rhododendron *|Rhododendron und Azalee|moorbeet
+Hydrangea macrophylla; Hydrangea *|Hortensie|moorbeet
+Vaccinium corymbosum|Heidelbeere|moorbeet
+Pelargonium zonale; Pelargonium hortorum; Pelargonium peltatum; Pelargonium *|Geranie|balkon
+Petunia hybrida; Petunia *|Petunie|balkon
+Fuchsia magellanica; Fuchsia *|Fuchsie|balkon
+Lobelia erinus; Lobelia *|Männertreu|balkon
+Tagetes patula; Tagetes erecta; Tagetes *|Studentenblume|balkon
+Calendula officinalis|Ringelblume|balkon
+Viola tricolor; Viola wittrockiana; Viola cornuta|Stiefmütterchen und Hornveilchen|balkon
+Solanum lycopersicum; Lycopersicon esculentum|Tomate|gemuese
+Capsicum annuum; Capsicum chinense|Paprika und Chili|gemuese
+Cucumis sativus|Gurke|gemuese
+Cucurbita pepo|Zucchini und Kürbis|gemuese
+Lactuca sativa|Salat|gemuese
+Fragaria ananassa; Fragaria vesca; Fragaria *|Erdbeere|gemuese
+Helianthus annuus|Sonnenblume|balkon
+Dahlia pinnata; Dahlia *|Dahlie|balkon
+Chrysanthemum indicum; Chrysanthemum morifolium; Chrysanthemum *|Chrysantheme|balkon
+Primula vulgaris; Primula *|Primel|bluehend
+Hosta *|Funkie|staude
+Paeonia lactiflora; Paeonia officinalis; Paeonia *|Pfingstrose|staude
+Hemerocallis fulva; Hemerocallis *|Taglilie|staude
+Helleborus niger; Helleborus *|Christrose|staude
+Digitalis purpurea; Digitalis *|Fingerhut|staude
+Aconitum napellus; Aconitum *|Eisenhut|staude
+Clematis vitalba; Clematis *|Waldrebe|staude
+Lilium candidum; Lilium *|Lilie|zwiebel
+Tulipa gesneriana; Tulipa *|Tulpe|zwiebel
+Narcissus pseudonarcissus; Narcissus *|Narzisse|zwiebel
+Hyacinthus orientalis|Hyazinthe|zwiebel
+Convallaria majalis|Maiglöckchen|staude
+Colchicum autumnale; Colchicum *|Herbstzeitlose|zwiebel
+Rosa chinensis; Rosa *|Rose|gehoelz
+Acer palmatum|Fächerahorn|gehoelz
+Buxus sempervirens; Buxus *|Buchsbaum|gehoelz
+Prunus laurocerasus|Kirschlorbeer|gehoelz
+Taxus baccata; Taxus *|Eibe|gehoelz
+Thuja occidentalis; Thuja *|Lebensbaum|gehoelz
+Ilex aquifolium|Stechpalme|gehoelz
+Wisteria sinensis; Wisteria *|Blauregen|gehoelz
+Vitis vinifera|Weinrebe|gehoelz
+Syringa vulgaris|Flieder|gehoelz
+Rubus idaeus|Himbeere|gehoelz
 `;
 
 // Pflanzen mit gleichen Ansprüchen. Tage zwischen dem Gießen: [Hochsommer, tiefer Winter].
@@ -217,4 +216,33 @@ export const SUBSTRAT = {
   buxus: 'Durchlässiger, kalkhaltiger Boden. Im Topf stabile Kübelpflanzenerde.',
   rosa: 'Tiefgründiger, nährstoffreicher Boden mit etwas Lehm. Im Topf Rosenerde in einem hohen Gefäß.',
   acer: 'Durchlässiger, humoser und leicht saurer Boden. Im Topf Kübelpflanzenerde mit etwas Rhododendronerde.',
+};
+
+/** Wasser je Gießen als Anteil am Topfvolumen. Grobe Schätzwerte. */
+export const WASSERANTEIL = { kaktus: 0.1, sukkulente: 0.1, trocken: 0.11, bromelie: 0.1, kraeuterMediterran: 0.14, zwiebel: 0.14, tropisch: 0.17, palme: 0.18, orchidee: 0.16, bluehend: 0.16, moorbeet: 0.2, staude: 0.2, gehoelz: 0.2, farn: 0.2, feucht: 0.18, karnivore: 0.2, kraeuterFrisch: 0.2, kuebel: 0.22, balkon: 0.22, gemuese: 0.22 };
+/** Wie man gießt: erst nach Gattung, sonst nach Pflegegruppe. */
+const ERDE = ['Direkt auf die Erde', 'Langsam rundherum gießen, nicht über die Blätter. Nach 15 Minuten überschüssiges Wasser ausleeren.'];
+const UNTEN = ['Von unten', 'Wasser in den Untersetzer geben und nach etwa 20 Minuten den Rest ausleeren. Von oben faulen Blätter und Herz leicht.'];
+const WURZEL = ['An die Wurzel', 'Morgens oder abends direkt auf die Erde gießen. Nasse Blätter bekommen leichter Pilze.'];
+const TRICHTER = ['In den Trichter', 'Etwas kalkarmes Wasser in die Blattrosette geben, die Erde nur leicht anfeuchten. Trichterwasser alle paar Wochen wechseln.'];
+export const GIESSART = {
+  saintpaulia: UNTEN, streptocarpus: UNTEN, cyclamen: UNTEN,
+  tillandsia: ['Besprühen oder tauchen', 'Mit kalkarmem Wasser einsprühen oder kurz tauchen. Danach kopfüber gut trocknen lassen.'],
+  guzmania: TRICHTER, vriesea: TRICHTER,
+  nepenthes: ['Von oben auf das Substrat', 'Nur Regenwasser oder destilliertes Wasser. Ablaufen lassen, nicht im Wasser stehen lassen. Die Kannen nicht auffüllen.'],
+  platycerium: ['Tauchbad', 'Den Ballen etwa 10 Minuten in lauwarmes Wasser stellen und gut abtropfen lassen.'],
+};
+export const GIESSART_GRUPPE = {
+  orchidee: ['Tauchbad', 'Den Topf etwa 10 Minuten in lauwarmes Wasser stellen, dann gut abtropfen lassen. Kein Wasser ins Herz der Pflanze.'],
+  kaktus: ['Auf die Erde, nicht über die Pflanze', 'Einmal gründlich gießen, Überschuss ausleeren und dann ganz austrocknen lassen.'],
+  sukkulente: ['Auf die Erde, nicht in die Rosette', 'Einmal gründlich gießen, Überschuss ausleeren und dann ganz austrocknen lassen.'],
+  bromelie: TRICHTER,
+  karnivore: ['In den Untersetzer', 'Nur Regenwasser oder destilliertes Wasser. In der Wachstumszeit 1 bis 2 cm im Untersetzer stehen lassen, im Winter nur feucht halten.'],
+  kraeuterFrisch: ['Von unten', 'Wasser in den Untersetzer geben und nach etwa 20 Minuten den Rest ausleeren. Die Blätter bleiben trocken.'],
+  zwiebel: ['Am Topfrand', 'Am Rand gießen, nicht direkt auf die Zwiebel. Sie fault sonst leicht.'],
+  bluehend: ['Direkt auf die Erde', 'Blüten und Blätter trocken lassen. Nach 15 Minuten überschüssiges Wasser ausleeren.'],
+  moorbeet: ['Direkt auf die Erde', 'Mit Regenwasser oder anderem kalkarmem Wasser. Überschuss ausleeren.'],
+  feucht: ['Direkt auf die Erde', 'Am besten zimmerwarmes, kalkarmes Wasser. Nach 15 Minuten überschüssiges Wasser ausleeren.'],
+  balkon: WURZEL, gemuese: WURZEL, kuebel: WURZEL, staude: WURZEL, gehoelz: WURZEL,
+  allgemein: ERDE,
 };

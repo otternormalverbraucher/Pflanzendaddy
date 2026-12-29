@@ -32,7 +32,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
   // Von Hand
   await s.goto(url + '#neu'); await s.click('[data-tu=hand]'); await s.fill('#name', 'gumm'); await s.click('text=Gummibaum'); await s.click('text=Draußen'); await s.click('text=Heute schon gegossen'); await s.click('[data-tu=anlegen]'); await s.locator('.waechst').waitFor();
   await s.goto(url + '#pflanzen'); await text('Gummibaum'); await foto('pflanzen');
-  await s.waitForTimeout(900); await s.click('text=Moni <3'); await text('Giftnotruf'); await text('Aroid-Mix'); await s.locator('.gross').waitFor(); await foto('details'); await s.evaluate(() => scrollTo(0, 900)); await foto('details-unten');
+  await s.waitForTimeout(900); await s.click('text=Moni <3'); await text('So gießt du'); assert.equal(await s.getByText(/gift/i).count(), 0); await text('Aroid-Mix'); await s.locator('.gross').waitFor(); await foto('details'); await s.evaluate(() => scrollTo(0, 900)); await foto('details-unten');
   // Abhaken und Rückgängig
   await s.goto(url + '#heute'); await s.click('.durst .giess'); await s.waitForTimeout(350); await foto('regen'); await s.locator('.l-froh').waitFor(); await s.locator('.party').waitFor(); await s.waitForTimeout(600); await foto('erledigt'); assert.equal(await s.locator('.durst').count(), 0);
   await s.click('text=Ups, zurück'); await s.locator('.l-bestimmt').waitFor(); assert.equal(await s.locator('.durst li').count(), 1);

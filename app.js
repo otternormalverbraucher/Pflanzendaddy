@@ -2,7 +2,7 @@ import * as k from './kern.js';
 import { GRUPPEN } from './arten.js';
 import { ALLE_GEGOSSEN, GEGOSSEN, GEDUENGT, blase, mitteilungstext, spruch, urlaubsblase } from './texte.js';
 import { THEMEN, gueltig, themaAnwenden } from './themen.js';
-import { alsPdf, seiten, wo } from './liste.js';
+import { mengentext, alsPdf, seiten, wo } from './liste.js';
 import { cocktail, daddy, farbe, ic, lichterkette, party, pflanzenbild, rahmenbild, regen, RUHE, strobo, stroboAus, wachszweig } from './zeichnung.js';
 import { lesen, schreiben } from './speicher.js';
 
@@ -92,7 +92,7 @@ function wann(tag, art) {
 const datum = (tag) => new Date(`${tag}T12:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
 
 const wannKlasse = (a) => (a.faellig < heute() ? 'spaet' : '');
-const karte = (a) => `<li data-karte="${a.p.id}"><a class="feld ${ton(a.p)}" href="#pflanze/${a.p.id}" tabindex="-1" aria-hidden="true">${bild(a.p)}</a><div class="werbox"><a class="wer" href="#pflanze/${a.p.id}"><b>${h(k.pflanzenname(a.p))}</b><span class="${wannKlasse(a)}">${a.faellig === heute() ? `Heute ${verb(a.p, a.art)}` : wann(a.faellig, a.art)}</span>${a.p.ort || a.p.platz ? `<small>${h([a.p.ort, a.p.platz].filter(Boolean).join(', '))}</small>` : ''}</a>${a.art === 'giessen' ? meldeknopf(a.p, 'feucht') : ''}</div>${knopfFuer(a)}</li>`;
+const karte = (a) => `<li data-karte="${a.p.id}"><a class="feld ${ton(a.p)}" href="#pflanze/${a.p.id}" tabindex="-1" aria-hidden="true">${bild(a.p)}</a><div class="werbox"><a class="wer" href="#pflanze/${a.p.id}"><b>${h(k.pflanzenname(a.p))}</b><span class="${wannKlasse(a)}">${a.faellig === heute() ? `Heute ${verb(a.p, a.art)}` : wann(a.faellig, a.art)}</span>${a.p.ort || a.p.platz ? `<small>${h([a.p.ort, a.p.platz].filter(Boolean).join(', '))}</small>` : ''}${a.art === 'giessen' && !k.tank(a.p) ? `<small>${mengentext(k.giessmenge(a.p, heute()))}</small>` : ''}</a>${a.art === 'giessen' ? meldeknopf(a.p, 'feucht') : ''}</div>${knopfFuer(a)}</li>`;
 
 const kopf = (titel, zurueck) => `${zurueck ? `<a class="zurueck" href="#${zurueck}">${ic('zurueck')}Zurück</a>` : ''}<h1>${h(titel)}</h1>`;
 const seite = (html) => `<div class="inhalt frei">${html}</div>`;
@@ -242,15 +242,13 @@ const ansichten = {
     const foto = await lesen(`foto-${id}`);
     const profil = k.profil(p.art, p.gattung, p.familie), g = GRUPPEN[profil.gruppe];
     const tipp = (i, t, x) => `<li>${ic(i)}<b>${t}</b><span>${h(x)}</span></li>`;
-    const gift = (t, x) => `<div><small>${t}</small>${h(x)}</div>`;
     return `<div class="gross ${foto ? 'mitfoto' : ''} ${ton(p)}"><a class="rund" href="#pflanzen" aria-label="Zurück zu den Pflanzen">${ic('zurueck')}</a>
       ${foto ? `<img class="foto ${durstig(p) ? 'blass' : ''}" src="${h(foto)}" alt="Foto von ${h(k.pflanzenname(p))}">` : pflanzenbild(profil.gruppe, id, durstig(p))}<h1>${h(k.pflanzenname(p))}</h1></div>
       <div class="inhalt"><p class="arten"><b>${h(p.deutsch)}</b>${p.art !== p.deutsch ? `<br><i>${h(p.art)}</i>` : ''}<br><span id="wo">${h(wo(p))}</span></p>
       ${standliste(p)}
+      <h2>So gießt du</h2><div id="giessart">${giesskarte(p)}</div>
       <h2>So mag sie es</h2><ul class="kacheln">${tipp('sonne', 'Licht', g.licht)}${tipp('tropfen', 'Wasser', g.wasser + (p.standort === 'draussen' ? ' Hat es gründlich geregnet, einfach abhaken.' : ''))}${tipp('essen', 'Dünger', g.duenger)}${tipp('thermo', 'Temperatur', g.temperatur)}${tipp('topf', 'Substrat', k.substrat(p))}</ul>
       <p class="tipp">${profil.herkunft}. Richtwerte, die Erde fühlen ist immer besser.</p>
-      <h2>Giftigkeit</h2><div class="ruhig">${gift('Haustiere', k.GIFT[profil.tiere])}${gift('Kinder', k.GIFT[profil.kinder])}${profil.hinweis ? gift('Hinweis', profil.hinweis) : ''}<a href="tel:03019240">Giftnotruf anrufen: 030 19240</a></div>
-      <p class="tipp">Richtwerte, nicht mit einer Giftdatenbank abgeglichen. Halte Pflanzen im Zweifel von Kindern und Tieren fern. Im Notfall sofort den Giftnotruf, 112 oder die Tierarztpraxis anrufen.</p>
       <h2>Bearbeiten</h2><div class="stapel">
         <label class="feldname">Spitzname<input id="spitzname" data-id="${id}" value="${h(p.spitzname)}" placeholder="${h(p.deutsch)}" maxlength="60"></label>
         ${ortsfelder(p)}${standortwahl(p.standort, id)}
@@ -398,6 +396,11 @@ function pflegefelder(p, id = '') {
   return `<div class="ruhig">${auswahl.join('')}</div><p class="tipp" role="status">${pflegehinweis(p)}</p>`;
 }
 const breiten = () => { for (const b of inhalt.querySelectorAll('[data-breite]')) b.style.width = `${b.dataset.breite}%`; };
+function giesskarte(p) {
+  const m = k.giessmenge(p, heute()), [wie, erklaerung] = k.giessart(p);
+  const dazu = m.art !== 'topf' ? '' : !m.geschaetzt && m.tauchbad ? 'So viel saugt der Ballen im Tauchbad ungefähr auf.' : m.geschaetzt ? 'Gerechnet für einen mittleren Topf. Gib unten die Topfgröße an, dann passt es besser.' : 'Richtwert für deinen Topf. Hör auf, sobald unten Wasser herausläuft.';
+  return `<div class="ruhig giesskarte"><div><small>Menge</small><b>${mengentext(m)}</b>${dazu ? `<span>${m.geschaetzt || p.pflege?.topf !== 'ohne' ? dazu : 'Richtwert für deinen Topf. Lieber etwas weniger.'}</span>` : ''}</div><div><small>Wie</small><b>${wie}</b><span>${erklaerung}</span></div></div>`;
+}
 const takttext = (n) => (n === 1 ? 'jeden Tag' : `alle ${n} Tage`);
 function pflegehinweis(p) {
   const t = k.takt(p, heute());
@@ -731,7 +734,7 @@ inhalt.addEventListener('change', abgefangen(async (e) => {
   if (f.dataset.pflege) {
     const { pflege: was, id } = f.dataset, p = id ? pflanzeVon(id) : { ...neu.wahl, standort: neu.standort, pflege: neu.pflege }, a = { ...p.pflege, [was]: f.type === 'checkbox' ? f.checked : f.value };
     if (!a[was]) delete a[was];
-    if (id) { k.pflegeAendern(p, { pflege: a }, heute()); inhalt.querySelector('.stand').outerHTML = standliste(p); breiten(); } else p.pflege = neu.pflege = a;
+    if (id) { k.pflegeAendern(p, { pflege: a }, heute()); inhalt.querySelector('.stand').outerHTML = standliste(p); document.getElementById('giessart').innerHTML = giesskarte(p); breiten(); } else p.pflege = neu.pflege = a;
     // Der Topf blendet andere Zeilen aus, sonst genügt der Hinweis darunter.
     const block = document.getElementById('pflege');
     if (was === 'topf') { block.innerHTML = pflegefelder(p, id); block.querySelector('[data-pflege=topf]').focus({ preventScroll: true }); } else block.querySelector('.tipp').textContent = pflegehinweis(p);

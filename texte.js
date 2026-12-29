@@ -1,4 +1,4 @@
-// Sprüche der App. Giftigkeit, Fehler, Sicherung und Pflegeanweisungen bleiben bewusst sachlich.
+// Sprüche der App. Fehler, Sicherung und Pflegeanweisungen bleiben bewusst sachlich.
 export const GEGOSSEN = [
   (n) => `Yaaas! ${n} ist hydrated`,
   (n) => `${n} sagt: Danke, Daddy`,
