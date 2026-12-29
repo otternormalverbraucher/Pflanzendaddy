@@ -175,8 +175,8 @@ export function pflegeSauber(p) {
 }
 
 // ---------- Wassermenge ----------
-/** Übliches Volumen in ml je Topfgröße. Ohne Angabe gilt ein mittlerer Topf. */
-const VOLUMEN = { klein: 500, mittel: 1700, gross: 6000 };
+/** Rechenwert in ml je Topfgröße, bewusst unter dem echten Volumen: Eine normale Zimmerpflanze landet im Sommer bei etwa 50 bis 100, 150 bis 250 und 300 bis 500 ml. Ohne Angabe gilt ein mittlerer Topf. */
+const VOLUMEN = { klein: 440, mittel: 1180, gross: 2350 };
 const runden = (ml) => { const s = ml < 100 ? 10 : ml < 400 ? 25 : ml < 1000 ? 50 : 100; return Math.max(10, Math.round(ml / s) * s); };
 /** Richtwert für einmal Gießen: { wort, von, bis } in ml. Bei Tank, Beet und Tillandsien gibt es keine ml, dann steht der Grund in „art“. */
 export function giessmenge(p, heute) {
@@ -190,7 +190,7 @@ export function giessmenge(p, heute) {
   if (a.material === 'ton') anteil *= 1.1; // die Topfwand saugt mit
   if (a.substrat === 'luftig' || a.substrat === 'mineralisch') anteil *= ERWARTET.substrat(g) === a.substrat ? 1 : 0.85; // speichert weniger
   const ml = anteil * (VOLUMEN[a.groesse] || VOLUMEN.mittel);
-  return { art: 'topf', wort: anteil < 0.115 ? 'Wenig' : anteil < 0.175 ? 'Mittel' : 'Viel', von: runden(ml * 0.85), bis: runden(ml * 1.15), tauchbad: giessart(p)[0] === 'Tauchbad', geschaetzt: !Object.hasOwn(VOLUMEN, a.groesse || '') };
+  return { art: 'topf', wort: anteil < 0.115 ? 'Wenig' : anteil < 0.175 ? 'Mittel' : 'Viel', von: runden(ml * 0.75), bis: runden(ml * 1.25), tauchbad: giessart(p)[0] === 'Tauchbad', geschaetzt: !Object.hasOwn(VOLUMEN, a.groesse || '') };
 }
 /** [Kurzform, Erklärung] */
 export function giessart(p) {

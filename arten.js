@@ -218,7 +218,7 @@ export const SUBSTRAT = {
   acer: 'Durchlässiger, humoser und leicht saurer Boden. Im Topf Kübelpflanzenerde mit etwas Rhododendronerde.',
 };
 
-/** Wasser je Gießen als Anteil am Topfvolumen. Grobe Schätzwerte. */
+/** Wasser je Gießen als Anteil am Rechenwert der Topfgröße. Grobe Schätzwerte. */
 export const WASSERANTEIL = { kaktus: 0.1, sukkulente: 0.1, trocken: 0.11, bromelie: 0.1, kraeuterMediterran: 0.14, zwiebel: 0.14, tropisch: 0.17, palme: 0.18, orchidee: 0.16, bluehend: 0.16, moorbeet: 0.2, staude: 0.2, gehoelz: 0.2, farn: 0.2, feucht: 0.18, karnivore: 0.2, kraeuterFrisch: 0.2, kuebel: 0.22, balkon: 0.22, gemuese: 0.22 };
 /** Wie man gießt: erst nach Gattung, sonst nach Pflegegruppe. */
 const ERDE = ['Direkt auf die Erde', 'Langsam rundherum gießen, nicht über die Blätter. Nach 15 Minuten überschüssiges Wasser ausleeren.'];
