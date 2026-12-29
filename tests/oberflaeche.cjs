@@ -25,7 +25,7 @@ const server = http.createServer((q, r) => { let p = decodeURIComponent(q.url.sp
   if (process.env.DUNKEL) { await s.goto(url + '#einstellungen'); await s.click('text=Dieselben Farben bei Nacht'); assert.ok(await s.locator('#strobokasten').isHidden()); await s.waitForFunction(() => document.documentElement.dataset.thema === 'dunkel'); await s.waitForTimeout(400); await foto('themen'); await s.reload(); await s.waitForFunction(() => document.querySelector('[name=thema][value=dunkel]')?.checked && document.documentElement.dataset.thema === 'dunkel'); await s.goto(url + '#heute'); }
   // Foto
   await s.click('text=Pflanze hinzufügen'); await foto('neu');
-  await s.setInputFiles('#fotowahl', path.join(wurzel, 'bilder/plant-daddy-2-512.png')); await text('Who is she?');
+  await s.setInputFiles('#fotowahl', path.join(wurzel, 'bilder/plant-daddy-3-512.png')); await text('Who is she?');
   assert.ok(anfrage.url().includes('api-key=geheim') && anfrage.postDataBuffer().includes('name="organs"')); assert.equal(await s.locator('.treffer b b').count(), 0); await foto('treffer');
   await s.click('[data-tu=treffer] >> nth=0'); await s.fill('#neu-spitzname', 'Moni <3'); await foto('angaben'); await s.click('[data-tu=anlegen]');
   await s.waitForFunction(() => location.hash === '#pflanzen'); await text('Moni <3'); await s.goto(url + '#heute'); await text('Eine Diva ist thirsty'); await text('Heute gießen'); await foto('heute');

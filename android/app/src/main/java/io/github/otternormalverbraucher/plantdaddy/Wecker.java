@@ -39,7 +39,6 @@ public final class Wecker extends BroadcastReceiver {
 
   @Override public void onReceive(Context c, Intent i) {
     String was = String.valueOf(i.getAction()); Uri u = i.getData();
-    if (was.equals(PROBE)) { kanal(c); leiste(c).notify(PROBE, 1, bauer(c, "Hi Honey, es klappt", "").build()); return; }
     if (was.equals(KNOPF) && u != null) { // pflege://knopf/<was>/<Schlüssel>?<Arten>
       List<String> teile = u.getPathSegments();
       mitPlan(c, (p) -> p.tippen(teile.get(0), teile.get(1), u.getQuery() == null ? "" : u.getQuery(), jetzt())); Hauptfenster.getippt(); return;
@@ -91,7 +90,7 @@ public final class Wecker extends BroadcastReceiver {
     if (wann == null) { a.cancel(p); return; }
     wecken(a, LocalDateTime.parse(wann, FORM).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), p);
   }
-  static void probe(Context c) { wecken(c.getSystemService(AlarmManager.class), System.currentTimeMillis() + 10000, PendingIntent.getBroadcast(c, 0, new Intent(c, Wecker.class).setAction(PROBE), FEST)); }
+  static void probe(Context c) { kanal(c); leiste(c).notify(PROBE, 1, bauer(c, "Hi Honey, es klappt", "So melden sich ab jetzt deine Pflanzen.").build()); }
   private static void wecken(AlarmManager a, long wann, PendingIntent p) {
     if (Build.VERSION.SDK_INT < 31 || a.canScheduleExactAlarms()) a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, wann, p);
     else a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, wann, p);

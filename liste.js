@@ -10,8 +10,8 @@ const lang = (tag) => alsDatum(tag).toLocaleDateString('de-DE', { weekday: 'long
 const kurz = (tag) => alsDatum(tag).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
 const zahl = (n) => n.toLocaleString('de-DE');
 export const mengentext = (m) => (m.art === 'topf' ? `${m.wort}, ${m.tauchbad ? 'nimmt ' : ''}etwa ${zahl(m.von)} bis ${zahl(m.bis)} ml${m.tauchbad ? ' auf' : ''}` : m.wort);
-export const wo = (p) => [p.ort, p.platz, p.standort === 'draussen' ? 'draußen' : 'drinnen'].filter(Boolean).join(', ');
-const nachZimmer = (a, b) => (a.ort || '\uffff').localeCompare(b.ort || '\uffff', 'de') || (a.platz || '').localeCompare(b.platz || '', 'de') || k.pflanzenname(a).localeCompare(k.pflanzenname(b), 'de');
+export const wo = (p) => [k.zimmer(p), p.platz, p.standort === 'draussen' ? 'draußen' : 'drinnen'].filter(Boolean).join(', ');
+const nachZimmer = (a, b) => (k.zimmer(a) || '\uffff').localeCompare(k.zimmer(b) || '\uffff', 'de') || (a.platz || '').localeCompare(b.platz || '', 'de') || k.pflanzenname(a).localeCompare(k.pflanzenname(b), 'de');
 
 /** Aufeinanderfolgende Tage mit denselben Pflanzen werden ein Block, sonst wird die Liste im Sommer endlos. */
 export function bloecke(plan) {
@@ -72,7 +72,7 @@ export async function seiten(pflanzen, u, plan) {
   neueSeite();
   y += schreibe('Gießliste', R, y, { art: FETT, px: 96, dick: 700 });
   y += schreibe(`${kurz(u.von)} bis ${kurz(u.bis)}`, R, y, { px: 40, dick: 600 }) + 12;
-  y += schreibe(`Danke fürs Gießen! Am ${kurz(u.von)} werden diese Pflanzen noch einmal gegossen. Danach gilt diese Liste.`, R, y, { px: 30, ton: F.leise }) + 10;
+  y += schreibe(`Danke fürs Gießen! Am ${kurz(u.von)} ${pflanzen.length === 1 ? 'wird diese Pflanze' : 'werden diese Pflanzen'} noch einmal gegossen. Danach gilt diese Liste.`, R, y, { px: 30, ton: F.leise }) + 10;
 
   for (const b of bloecke(plan)) {
     const wann = b.von === b.bis ? lang(b.von) : `Jeden Tag, ${kurz(b.von)} bis ${kurz(b.bis)}`;
@@ -91,21 +91,21 @@ export async function seiten(pflanzen, u, plan) {
     }
   }
   const dran = pflanzen.filter((p) => plan.some((b) => b.ids.includes(p.id))).sort(nachZimmer);
-  if (dran.length) titel('So mögen sie es', 280);
+  if (dran.length) titel(dran.length === 1 ? 'So mag sie es' : 'So mögen sie es', 280);
   for (const p of dran) {
     const g = GRUPPEN[k.profil(p.art, p.gattung, p.familie).gruppe];
     platz(260); bild(p, R, y, 130);
     let py = y;
     py += name(p, R + 156, py, 34, B - 2 * R - 156, 1);
     py += schreibe(p.spitzname ? `${p.deutsch}, ${wo(p)}` : wo(p), R + 156, py, { px: 26, ton: F.leise, breite: B - 2 * R - 156, max: 1 }) + 4;
-    py += schreibe(k.tank(p) ? 'Topf mit Wassertank: Erst auffüllen, wenn die Anzeige auf Minimum steht.' : g.wasser + (p.standort === 'draussen' ? ' Nach starkem Regen auslassen.' : ''), R + 156, py, { px: 28, breite: B - 2 * R - 156, max: 3 });
+    py += schreibe(k.tank(p) ? 'Topf mit Wassertank: Erst auffüllen, wenn die Anzeige auf Minimum steht.' : g.wasser + (p.standort === 'draussen' && !/Regen/.test(g.wasser) ? ' Nach starkem Regen auslassen.' : ''), R + 156, py, { px: 28, breite: B - 2 * R - 156, max: 3 });
     if (!k.tank(p)) py += schreibe(`${mengentext(k.giessmenge(p, u.von))}. ${k.giessart(p)[0]}.`, R + 156, py, { px: 28, dick: 600, breite: B - 2 * R - 156, max: 2 });
     y = Math.max(y + 130, py) + 26;
   }
   const nicht = pflanzen.filter((p) => !dran.includes(p)).sort(nachZimmer);
   if (nicht.length) {
     titel('Bitte nicht gießen', 290);
-    y += schreibe('Diese Pflanzen kommen ohne aus. Zu viel Wasser schadet ihnen.', R, y, { px: 28 }) + 16;
+    y += schreibe(nicht.length === 1 ? 'Diese Pflanze kommt ohne aus. Zu viel Wasser schadet ihr.' : 'Diese Pflanzen kommen ohne aus. Zu viel Wasser schadet ihnen.', R, y, { px: 28 }) + 16;
     for (let i = 0; i < nicht.length; i += 2) {
       platz(130);
       nicht.slice(i, i + 2).forEach((p, s) => { const px = R + s * (SPALTE + 40); bild(p, px, y, 106); const n = name(p, px + 128, y + 6, 32, SPALTE - 128, 1); schreibe(wo(p), px + 128, y + 10 + n, { px: 26, breite: SPALTE - 128, max: 1 }); });

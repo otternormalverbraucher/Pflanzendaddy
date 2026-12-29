@@ -48,3 +48,8 @@ test('Erledigen zählt ab dem echten Tag, Rückgängig stellt Termin wieder her'
   k.rueckgaengig(p, 'giessen', vorher);
   assert.equal(p.aufgaben.giessen.faellig, vorher.faellig); assert.equal(p.aufgaben.giessen.runde, 3); assert.equal(p.verlauf.length, 1);
 });
+test('Draußen gibt es nur den Ort, alte Zimmer bleiben erhalten', () => {
+  const d = { pflanzen: [{ standort: 'draussen', ort: 'Balkon', platz: 'Geländer' }, { standort: 'draussen', ort: 'Balkon' }, { standort: 'drinnen', ort: 'Bad', platz: 'Regal' }] };
+  k.orteOrdnen(d); assert.deepEqual(d.pflanzen.map((p) => [k.zimmer(p), p.platz, k.ortskurz(p)]), [['', 'Balkon, Geländer', 'Balkon, Geländer'], ['', 'Balkon', 'Balkon'], ['Bad', 'Regal', 'Bad']]);
+  d.pflanzen[2].standort = 'draussen'; k.orteOrdnen(d); assert.equal(d.pflanzen[2].platz, 'Regal'); d.pflanzen[2].standort = 'drinnen'; assert.equal(k.zimmer(d.pflanzen[2]), 'Bad');
+});

@@ -6,7 +6,7 @@ android {
     applicationId 'io.github.otternormalverbraucher.plantdaddy' // nie ändern, sonst gilt sie als andere App
     minSdk 26
     targetSdk 34
-    versionCode 2
+    versionCode 3
     versionName "1.${versionCode}"
   }
   buildFeatures { buildConfig true }

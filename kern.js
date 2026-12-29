@@ -165,6 +165,16 @@ export function pflegeAendern(p, neu, heute) {
   for (const [art, a] of Object.entries(p.aufgaben)) if (a.zuletzt) a.faellig = naechster(p, art, a.zuletzt);
 }
 /** Lässt aus einer fremden Sicherung nur bekannte Angaben durch. */
+/** Draußen gibt es kein Zimmer, nur den Ort. Das Zimmer bleibt gespeichert, falls die Pflanze wieder hereinkommt. */
+export const zimmer = (p) => (p.standort === 'draussen' ? '' : p.ort || '');
+/** Kurze Ortsangabe für Karten und Mitteilungen. */
+export const ortskurz = (p) => zimmer(p) || p.platz || '';
+/** Bis Dezember 2026 gab es auch draußen ein Zimmer. Einmalig in den Ort übernehmen, damit nichts verschwindet. */
+export function orteOrdnen(d) {
+  if (d.orteNeu) return;
+  for (const p of d.pflanzen) if (p.standort === 'draussen' && p.ort) { p.platz = [p.ort, p.platz].filter(Boolean).join(', '); p.ort = ''; }
+  d.orteNeu = true;
+}
 export function pflegeSauber(p) {
   const a = p.pflege || {}, gut = {};
   for (const [was, { wahl }] of Object.entries(PFLEGE)) if (typeof a[was] === 'string' && Object.hasOwn(wahl, a[was])) gut[was] = a[was];
