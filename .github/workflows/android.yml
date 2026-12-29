@@ -23,6 +23,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: bilder, path: bilder-test, retention-days: 3 }
+      - name: Bilder klein ins Protokoll
+        if: always()
+        run: ls bilder-test/*.png >/dev/null 2>&1 && pip install -q pillow && python android/bogen.py bilder-test || true
       - uses: actions/upload-artifact@v4
         with: { name: roh, path: android/app/build/outputs/apk/release/app-release-unsigned.apk, retention-days: 1 }
   veroeffentlichen:
