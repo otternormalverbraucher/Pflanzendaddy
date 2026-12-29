@@ -5,9 +5,9 @@ import { GRUPPEN, WASSERANTEIL } from '../arten.js';
 const S = '2027-06-10', p = (art, pflege = {}, standort = 'drinnen') => ({ art, deutsch: art, standort, pflege }), M = 'Monstera deliciosa', K = 'Mammillaria';
 test('Jede Pflanze der Liste bekommt Menge und Gießart', () => {
   for (const g of Object.keys(GRUPPEN)) assert.ok(WASSERANTEIL[g] > 0, g);
-  for (const e of k.EINTRAEGE) for (const o of ['drinnen', 'draussen']) for (const groesse of ['klein', 'mittel', 'gross']) for (const topf of ['loch', 'ohne', 'selbst']) {
+  for (const e of k.EINTRAEGE) for (const o of ['drinnen', 'draussen']) for (const groesse of ['klein', 'mittel', 'gross', 'xl', 'xxl']) for (const topf of ['loch', 'ohne', 'selbst']) {
     const x = p(e.namen[0].replace(' *', ''), { groesse, topf }, o), m = k.giessmenge(x, S); assert.ok(m.wort, e.deutsch); assert.equal(k.giessart(x).length, 2);
-    if (m.art === 'topf') assert.ok(m.von >= 10 && m.bis >= m.von && m.bis <= 750, `${e.deutsch} ${m.von} ${m.bis}`);
+    if (m.art === 'topf') assert.ok(m.von >= 10 && m.bis >= m.von && m.bis <= 1100, `${e.deutsch} ${m.von} ${m.bis}`);
   }
 });
 test('Angaben ändern die Menge', () => {
@@ -21,7 +21,7 @@ test('Gießart nach Gattung, auch beim deutschen Namen', () => {
   assert.equal(k.giessart(p('Phalaenopsis', { topf: 'ohne' }))[0], 'Schluckweise auf die Erde'); assert.equal(k.giessart(p('Tillandsia', { topf: 'ohne' }))[0], 'Besprühen oder tauchen');
 });
 test('Normale Zimmerpflanze bleibt im vorsichtigen Bereich', () => {
-  for (const [groesse, von, bis] of [['klein', 50, 100], ['mittel', 150, 250], ['gross', 300, 500]]) { const m = k.giessmenge(p(M, { groesse }), S); assert.ok(m.von >= von && m.bis <= bis, `${groesse} ${m.von} ${m.bis}`); }
+  for (const [groesse, von, bis] of [['klein', 50, 100], ['mittel', 150, 250], ['gross', 300, 500], ['xl', 400, 650], ['xxl', 500, 800]]) { const m = k.giessmenge(p(M, { groesse }), S); assert.ok(m.von >= von && m.bis <= bis, `${groesse} ${m.von} ${m.bis}`); }
 });
 test('Tauchbad und Untersetzer widersprechen der Menge nicht', () => {
   assert.equal(k.giessmenge(p('Phalaenopsis'), S).tauchbad, true); assert.equal(k.giessmenge(p('Phalaenopsis', { topf: 'ohne' }), S).tauchbad, false); assert.equal(k.giessmenge(p(M), S).tauchbad, false);

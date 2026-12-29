@@ -104,7 +104,7 @@ export const PFLEGE = {
   licht: { name: 'Licht', wahl: { sonnig: ['Sonnig', 0.75], hell: ['Hell', 1], halbschattig: ['Halbschattig', 1.15], schattig: ['Schattig', 1.3] } },
   topf: { name: 'Topf', wahl: { loch: ['Mit Abflussloch', 1], ohne: ['Ohne Abflussloch', 1.1], selbst: ['Selbstbewässernd', 1] } },
   material: { name: 'Topfmaterial', wahl: { ton: ['Ton, unglasiert', 0.8], dicht: ['Kunststoff, Keramik', 1] } },
-  groesse: { name: 'Topfgröße', wahl: { klein: ['Klein, bis 12 cm', 0.8], mittel: ['Mittel', 1], gross: ['Groß, ab 20 cm', 1.25] } },
+  groesse: { name: 'Topfgröße', wahl: { klein: ['Klein, bis 12 cm', 0.8], mittel: ['Mittel', 1], gross: ['Groß, 20 bis 27 cm', 1.25], xl: ['Sehr groß, 28 bis 35 cm', 1.35], xxl: ['Riesig, ab 36 cm', 1.45] } },
   substrat: { name: 'Substrat', wahl: { erde: ['Normale Erde', 1], luftig: ['Luftig, mit Rinde', 0.85], mineralisch: ['Mineralisch', 0.8] } },
 };
 export const SCHALTER = { wind: ['Windig', 0.8, 'draussen'], heizung: ['Heizung in der Nähe', 0.8, 'drinnen'] };
@@ -175,8 +175,8 @@ export function pflegeSauber(p) {
 }
 
 // ---------- Wassermenge ----------
-/** Rechenwert in ml je Topfgröße, bewusst unter dem echten Volumen: Eine normale Zimmerpflanze landet im Sommer bei etwa 50 bis 100, 150 bis 250 und 300 bis 500 ml. Ohne Angabe gilt ein mittlerer Topf. */
-const VOLUMEN = { klein: 440, mittel: 1180, gross: 2350 };
+/** Rechenwert in ml je Topfgröße, bewusst unter dem echten Volumen: Eine normale Zimmerpflanze landet im Sommer bei etwa 50 bis 100, 150 bis 250, 300 bis 500, 400 bis 650 und 500 bis 800 ml. Ohne Angabe gilt ein mittlerer Topf. */
+const VOLUMEN = { klein: 440, mittel: 1180, gross: 2350, xl: 3090, xxl: 3820 };
 const runden = (ml) => { const s = ml < 100 ? 10 : ml < 400 ? 25 : ml < 1000 ? 50 : 100; return Math.max(10, Math.round(ml / s) * s); };
 /** Richtwert für einmal Gießen: { wort, von, bis } in ml. Bei Tank, Beet und Tillandsien gibt es keine ml, dann steht der Grund in „art“. */
 export function giessmenge(p, heute) {
