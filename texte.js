@@ -70,3 +70,14 @@ export function mitteilungstext({ art, giessen, duengen }, name, zimmer) {
   if (art === 'timer') return 'Timer auf 5 Minuten. Was du schaffst, zählt';
   return n === 1 ? `Letzte Runde: nur noch ${name(eine)}` : `Letzte Runde für ${n} Divas. Danach ist Ruhe`;
 }
+
+/** Vorlagen für die Android-Mitteilungen. {name} und {n} setzt Plan.java ein, deshalb gelten neue Texte ohne neue APK. k… sind Knöpfe, Android zeigt höchstens drei. */
+export const HUELLENTEXTE = {
+  durst: '{name} ist thirsty', hunger: '{name} ist hungry', beides: '{name} ist thirsty und hungry',
+  vieleDurst: '{n} Divas sind thirsty', vieleHunger: '{n} Divas sind hungry', viele: '{n} Divas brauchen dich', nurDuengen: 'nur düngen',
+  vorabend: 'Morgen braucht dich {name}', vorabendViele: 'Morgen brauchen dich {n} Divas',
+  kanne: 'Nur kurz die Gießkanne füllen. Mehr nicht', duenger: 'Nur kurz den Dünger rausstellen. Mehr nicht', nurEine: 'Es ist nur eine', eine: 'Fang mit {name} an', timer: 'Timer auf 5 Minuten. Was du schaffst, zählt', letzte: 'Letzte Runde für heute',
+  fertig: '{name} ist versorgt. Slay!', fertigViele: 'Alle {n} sind versorgt. Slay!', feucht: '{name} meldet sich {wann} wieder', spaeter: '{name} meldet sich {wann} wieder', spaeterViele: 'Ich melde mich {wann} wieder',
+  auffrischen: 'Schau mal wieder rein', auffrischenText: 'Öffne Plant Daddy einmal, dann kann ich genauer weiterplanen.',
+  kBeides: 'Beides erledigt', kAlles: 'Alles erledigt', kAlleGegossen: 'Alle gegossen', kAlleGeduengt: 'Alle gedüngt', kSpaeter: 'In 3 Std.', kMorgen: 'Morgen früh', kEinzeln: 'Einzeln zeigen', kZurueck: 'Rückgängig',
+};

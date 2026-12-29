@@ -41,6 +41,7 @@ import org.json.JSONObject;
 
 /** Zeigt die Web-App und stellt ihr unter „PlantDaddyAndroid“ bereit, was nur Android kann. */
 public final class Hauptfenster extends Activity {
+  static final String HEUTE = "heute";
   private static final int DATEI = 1, SICHERN = 2, ERLAUBNIS = 3;
   private static WeakReference<Hauptfenster> offen = new WeakReference<>(null);
   private WebView web;
@@ -54,7 +55,6 @@ public final class Hauptfenster extends Activity {
     offen = new WeakReference<>(this);
     Wecker.kanal(this);
     if (alt != null) zuSichern = alt.getString("zuSichern");
-    if (alt == null) feucht(getIntent());
     WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
     web = new WebView(this);
     web.setBackgroundColor(getColor(R.color.grund));
@@ -69,13 +69,7 @@ public final class Hauptfenster extends Activity {
     web.loadUrl(BuildConfig.ADRESSE);
   }
   @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("zuSichern", zuSichern); }
-  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); if (feucht(i)) melden("antwort"); else if (Intent.ACTION_MAIN.equals(i.getAction()) && i.hasExtra(Wecker.EINTRAG)) melden("heute"); }
-  private boolean feucht(Intent i) {
-    String e = i.getStringExtra(Wecker.EINTRAG);
-    if (!Wecker.FEUCHT.equals(i.getAction()) || e == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return false;
-    Wecker.mitPlan(this, (p) -> p.antwort(e, "feucht", Wecker.jetzt().substring(0, 10)));
-    return true;
-  }
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (HEUTE.equals(i.getAction())) melden("heute"); }
   @Override protected void onResume() { super.onResume(); web.onResume(); melden("sichtbar"); }
   @Override protected void onPause() { web.onPause(); super.onPause(); }
   @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
@@ -147,11 +141,12 @@ public final class Hauptfenster extends Activity {
   /** Aufrufe aus der Web-App. Laufen nicht im Hauptfaden. */
   private final class Bruecke {
     @JavascriptInterface public int version() { return BuildConfig.VERSION_CODE; }
-    @JavascriptInterface public void plan(String text) { Wecker.mitPlan(Hauptfenster.this, (p) -> p.neu(text, Wecker.jetzt())); }
-    @JavascriptInterface public String antworten() { String[] a = {"[]"}; Wecker.mitPlan(Hauptfenster.this, (p) -> a[0] = p.antworten()); return a[0]; }
+    @JavascriptInterface public void aufgaben(String text) { Wecker.mitPlan(Hauptfenster.this, (p) -> p.neu(text, Wecker.jetzt())); }
+    @JavascriptInterface public String antworten() { String[] a = {"[]"}; Wecker.mitPlan(Hauptfenster.this, (p) -> { a[0] = p.antworten(); return null; }); return a[0]; }
     @JavascriptInterface public void verarbeitet(int bis) { Wecker.mitPlan(Hauptfenster.this, (p) -> p.verarbeitet(bis)); }
     @JavascriptInterface public String status() throws JSONException {
-      return new JSONObject().put("erlaubt", Wecker.erlaubt(Hauptfenster.this)).put("akkuFrei", getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())).toString();
+      String[] n = {null}; Wecker.mitPlan(Hauptfenster.this, (p) -> { n[0] = p.naechste(); return null; });
+      return new JSONObject().put("naechste", n[0]).put("erlaubt", Wecker.erlaubt(Hauptfenster.this)).put("akkuFrei", getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())).toString();
     }
     /** Fragt nach der Erlaubnis. Hat jemand schon zweimal abgelehnt, fragt Android nicht mehr, dann hilft nur einstellungen(). */
     @JavascriptInterface public void erlaubnis() {

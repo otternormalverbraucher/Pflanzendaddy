@@ -13,7 +13,7 @@ Adresse der Seite und Name der Datenbank nie ändern, sonst findet die App die g
 
 ## Android
 
-`android/` ist eine kleine Hülle in Java. Sie lädt dieselbe Web-App, Änderungen an der Web-App kommen also ohne neue APK an. Eigene Aufgaben: Mitteilungen (`Wecker.java`, `Plan.java`), Fotoauswahl, Teilen, Sicherung (`Hauptfenster.java`). Die Web-App spricht mit ihr über `geraet.js`.
+`android/` ist eine kleine Hülle in Java. Sie lädt dieselbe Web-App, Änderungen an der Web-App kommen also ohne neue APK an. Eigene Aufgaben: Mitteilungen (`Wecker.java` zeigt und weckt, `Plan.java` rechnet und kennt die Regeln), Fotoauswahl, Teilen, Sicherung (`Hauptfenster.java`). Die Web-App spricht mit ihr über `geraet.js`.
 
 - Neue Fassung: `versionCode` in `android/app/build.gradle` erhöhen und pushen. GitHub prüft auf einem Emulator und veröffentlicht `PlantDaddy.apk` als Release. Danach `android/aktuell.json` auf dieselbe Nummer setzen, dann meldet die App das Update.
 - Unterschrift: Der Schlüssel wird aus dem GitHub-Secret `SIGNIER_PASSWORT` berechnet (`android/signieren.py`) und nirgends gespeichert. Ohne dieses Passwort sind keine Updates möglich.

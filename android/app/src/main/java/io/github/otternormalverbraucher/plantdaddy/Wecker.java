@@ -10,38 +10,41 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.drawable.Icon;
+import android.net.Uri;
 import android.os.Build;
 import android.util.Log;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import org.json.JSONException;
-import org.json.JSONObject;
 
-/** Stellt immer nur den nächsten Wecker, zeigt die Mitteilung und nimmt ihre Knöpfe entgegen. */
+/** Stellt immer nur den nächsten Wecker, zeigt Mitteilungen und nimmt ihre Knöpfe entgegen. */
 public final class Wecker extends BroadcastReceiver {
-  static final String KANAL = "pflege", KLINGELN = "klingeln", PROBE = "probe", FERTIG = "fertig", SPAETER = "spaeter", FEUCHT = "feucht", EINTRAG = "eintrag";
-  private static final int MITTEILUNG = 1, PROBENUMMER = 2;
+  static final String KANAL = "pflege";
+  private static final String KLINGELN = "klingeln", PROBE = "probe", KNOPF = "knopf", GRUPPE = "pflege", DECKEL = "#deckel";
   private static final DateTimeFormatter FORM = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
   static String jetzt() { return LocalDateTime.now().format(FORM); }
-  interface Tat { void tu(Plan p) throws JSONException; }
+  interface Tat { Plan.Anzeige tu(Plan p) throws JSONException; }
   /** Einziger Zugang zum gespeicherten Plan. */
   static synchronized void mitPlan(Context c, Tat t) {
     SharedPreferences s = c.getSharedPreferences("plan", Context.MODE_PRIVATE);
-    Plan p = new Plan(s.getString("plan", "{}"));
-    try { t.tu(p); } catch (JSONException e) { Log.e("PlantDaddy", "Plan unlesbar", e); return; }
+    Plan p = new Plan(s.getString("plan", "{}")); Plan.Anzeige a; String wann;
+    try { a = t.tu(p); wann = p.naechste(); } catch (JSONException | RuntimeException e) { Log.e("PlantDaddy", "Plan unlesbar", e); return; }
     s.edit().putString("plan", p.z.toString()).commit();
-    if (!p.z.has("sichtbar")) leiste(c).cancel(MITTEILUNG);
-    stellen(c, p.naechste());
+    if (a != null) anwenden(c, a, p.einzelne());
+    stellen(c, wann);
   }
 
   @Override public void onReceive(Context c, Intent i) {
-    String was = String.valueOf(i.getAction()), eintrag = i.getStringExtra(EINTRAG);
-    if (was.equals(PROBE)) { zeigen(c, PROBENUMMER, "Hi Honey, es klappt", null); return; }
-    if (was.equals(FERTIG) && eintrag != null) { mitPlan(c, (p) -> p.antwort(eintrag, "fertig", jetzt().substring(0, 10))); Hauptfenster.melden("antwort"); return; }
-    if (was.equals(SPAETER) && eintrag != null) { mitPlan(c, (p) -> p.spaeter(eintrag, LocalDateTime.now().plusHours(1).format(FORM))); return; }
-    mitPlan(c, (p) -> { JSONObject e = p.faellig(jetzt()); if (e != null) zeigen(c, MITTEILUNG, e.optString("text"), e); }); // Wecker, Neustart, Zeitumstellung
+    String was = String.valueOf(i.getAction()); Uri u = i.getData();
+    if (was.equals(PROBE)) { kanal(c); leiste(c).notify(PROBE, 1, bauer(c, "Hi Honey, es klappt", "").build()); return; }
+    if (was.equals(KNOPF) && u != null) { // pflege://knopf/<was>/<Schlüssel>?<Arten>
+      List<String> teile = u.getPathSegments();
+      mitPlan(c, (p) -> p.tippen(teile.get(0), teile.get(1), u.getQuery() == null ? "" : u.getQuery(), jetzt())); Hauptfenster.melden("antwort"); return;
+    }
+    mitPlan(c, (p) -> p.klingeln(jetzt())); // Wecker, Neustart, Zeitumstellung
   }
 
   private static NotificationManager leiste(Context c) { return c.getSystemService(NotificationManager.class); }
@@ -55,34 +58,40 @@ public final class Wecker extends BroadcastReceiver {
     return leiste(c).areNotificationsEnabled() && (k == null || k.getImportance() != NotificationManager.IMPORTANCE_NONE);
   }
 
-  private static PendingIntent knopf(Context c, String was, String eintrag) {
-    int art = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-    // „Noch feucht“ öffnet die App, denn nur sie kann den neuen Termin berechnen.
-    if (was.equals(FEUCHT) || was.equals(Intent.ACTION_MAIN)) return PendingIntent.getActivity(c, 0, new Intent(c, Hauptfenster.class).setAction(was).putExtra(EINTRAG, eintrag).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), art);
-    return PendingIntent.getBroadcast(c, 0, new Intent(c, Wecker.class).setAction(was).putExtra(EINTRAG, eintrag), art);
+  private static final int FEST = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+  private static PendingIntent knopf(Context c, String was, String schluessel, String arten) {
+    Uri u = new Uri.Builder().scheme("pflege").authority("knopf").appendPath(was).appendPath(schluessel).query(arten).build();
+    return PendingIntent.getBroadcast(c, 0, new Intent(c, Wecker.class).setAction(KNOPF).setData(u), FEST);
   }
-  private static Notification.Action aktion(Context c, String text, String was, String eintrag) { return new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.pflanze), text, knopf(c, was, eintrag)).build(); }
-  private static void zeigen(Context c, int nummer, String text, JSONObject e) {
-    kanal(c);
-    Notification.Builder b = new Notification.Builder(c, KANAL).setSmallIcon(R.drawable.pflanze).setColor(0xff1f5a41).setContentTitle("Plant Daddy").setContentText(text)
-      .setStyle(new Notification.BigTextStyle().bigText(text)).setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true).setShowWhen(true).setContentIntent(knopf(c, Intent.ACTION_MAIN, null));
-    if (e != null && !e.optString("fertig").isEmpty()) {
-      String s = e.toString();
-      b.addAction(aktion(c, e.optString("fertig"), FERTIG, s)).addAction(aktion(c, "In 1 Stunde", SPAETER, s));
-      if (!e.optString("feucht").isEmpty()) b.addAction(aktion(c, e.optString("feucht"), FEUCHT, s));
+  private static Notification.Builder bauer(Context c, String titel, String text) {
+    return new Notification.Builder(c, KANAL).setSmallIcon(R.drawable.pflanze).setColor(0xff1f5a41).setContentTitle(titel).setContentText(text.isEmpty() ? null : text).setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true)
+      .setContentIntent(PendingIntent.getActivity(c, 0, new Intent(c, Hauptfenster.class).setAction(Hauptfenster.HEUTE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), FEST));
+  }
+  private static void anwenden(Context c, Plan.Anzeige a, int einzelne) {
+    kanal(c); NotificationManager m = leiste(c);
+    for (Plan.Zettel x : a.zeigen) {
+      boolean pflanze = !x.schluessel.startsWith("#") && x.weg == 0; // gehört in die Gruppe der einzelnen Pflanzen
+      Notification.Builder b = bauer(c, x.titel, x.text);
+      if (!x.lang.isEmpty()) b.setStyle(new Notification.BigTextStyle().bigText(x.lang));
+      for (Plan.Knopf k : x.knoepfe) if (!k.text.isEmpty()) b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.pflanze), k.text, knopf(c, k.was, x.schluessel, k.arten)).build());
+      if (x.weg > 0) b.setTimeoutAfter(x.weg * 1000L); else b.setDeleteIntent(knopf(c, "weggewischt", x.schluessel, ""));
+      // Mehrere Pflanzen klingeln gemeinsam über den Gruppendeckel, leise Änderungen gar nicht.
+      if (pflanze) b.setGroup(GRUPPE); else if (!a.laut) b.setGroup("leise" + x.schluessel);
+      b.setGroupAlertBehavior(!a.laut || pflanze && einzelne > 1 ? Notification.GROUP_ALERT_SUMMARY : Notification.GROUP_ALERT_ALL);
+      m.notify(x.schluessel, 1, b.build());
     }
-    leiste(c).notify(nummer, b.build());
+    for (String s : a.weg) m.cancel(s, 1);
+    if (einzelne == 0) m.cancel(DECKEL, 1);
+    else if (einzelne > 1) m.notify(DECKEL, 1, bauer(c, "Plant Daddy", einzelne + " Pflanzen").setGroup(GRUPPE).setGroupSummary(true).setGroupAlertBehavior(a.laut ? Notification.GROUP_ALERT_ALL : Notification.GROUP_ALERT_CHILDREN).build());
   }
 
   private static void stellen(Context c, String wann) {
     AlarmManager a = c.getSystemService(AlarmManager.class);
-    PendingIntent p = PendingIntent.getBroadcast(c, 0, new Intent(c, Wecker.class).setAction(KLINGELN), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    PendingIntent p = PendingIntent.getBroadcast(c, 0, new Intent(c, Wecker.class).setAction(KLINGELN), FEST);
     if (wann == null) { a.cancel(p); return; }
     wecken(a, LocalDateTime.parse(wann, FORM).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), p);
   }
-  static void probe(Context c) {
-    wecken(c.getSystemService(AlarmManager.class), System.currentTimeMillis() + 10000, PendingIntent.getBroadcast(c, 0, new Intent(c, Wecker.class).setAction(PROBE), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-  }
+  static void probe(Context c) { wecken(c.getSystemService(AlarmManager.class), System.currentTimeMillis() + 10000, PendingIntent.getBroadcast(c, 0, new Intent(c, Wecker.class).setAction(PROBE), FEST)); }
   private static void wecken(AlarmManager a, long wann, PendingIntent p) {
     if (Build.VERSION.SDK_INT < 31 || a.canScheduleExactAlarms()) a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, wann, p);
     else a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, wann, p);

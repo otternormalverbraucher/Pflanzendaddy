@@ -1,6 +1,6 @@
 import * as k from './kern.js';
 import { GRUPPEN } from './arten.js';
-import { ALLE_GEGOSSEN, GEGOSSEN, GEDUENGT, blase, mitteilungstext, spruch, urlaubsblase } from './texte.js';
+import { ALLE_GEGOSSEN, GEGOSSEN, GEDUENGT, blase, HUELLENTEXTE, mitteilungstext, spruch, urlaubsblase } from './texte.js';
 import { THEMEN, gueltig, themaAnwenden } from './themen.js';
 import { mengentext, alsPdf, seiten, wo } from './liste.js';
 import { cocktail, daddy, farbe, ic, lichterkette, party, pflanzenbild, rahmenbild, regen, RUHE, strobo, stroboAus, wachszweig } from './zeichnung.js';
@@ -46,19 +46,24 @@ const VORRAT = huelle ? 90 : 28;
 const planen = () => k.mitteilungen(daten.pflanzen, einst(), new Date(), urlaube(), VORRAT);
 const satz = (m) => mitteilungstext(m, k.pflanzenname, (p) => p.ort || '');
 const alsZeile = (m) => `${k.MARKE} ${satz(m).replace(/[|\r\n]+/g, ' ').trim()}|${m.zeit}`;
-/** Android stellt seine Wecker selbst. Es bekommt nach jeder Änderung den ganzen Plan. */
+/** Android erinnert selbst und rechnet auch bei geschlossener App weiter. Dafür bekommt es nach jeder Änderung alle offenen Termine und,
+ * je möglichem Tag des Erledigens, den Abstand zum nächsten Mal (Gießen wochenweise, das genügt und spart Zeit). Gegenstück: Plan.java */
+const huellenworte = (p) => (k.tank(p) ? { giessen: 'Aufgefüllt', nur: 'Nur aufgefüllt', feucht: 'Noch voll' } : { giessen: 'Gegossen', nur: 'Nur gegossen', feucht: 'Noch feucht' });
+function huellenpflanze(p, e) {
+  const t = heute(), aufgaben = {}, m = k.giessmenge(p, t);
+  for (const art of k.ARTEN) {
+    const a = p.aufgaben[art]; if (!a?.faellig || !e[art]) continue;
+    const schritt = art === 'giessen' ? 7 : 1, tage = [];
+    for (let n = 0; n <= VORRAT; n += schritt) { const ab = k.plus(t, n), naechstes = k.naechster(p, art, ab); tage.push(naechstes ? k.abstandTage(ab, naechstes) : 0); }
+    const vorab = urlaube().filter((u) => u.von >= t && a.faellig > u.von).map((u) => u.von), geplant = vorab.length ? k.vorausschau(p, art, t, k.plus(t, VORRAT), urlaube()) : [];
+    aufgaben[art] = { faellig: a.faellig, zuletzt: a.zuletzt || '', schritt, tage, abreise: vorab.filter((tag) => geplant.includes(tag) && a.zuletzt !== tag) };
+  }
+  return { id: p.id, name: k.pflanzenname(p), menge: m.art === 'topf' ? `etwa ${m.von} bis ${m.bis} ml` : m.wort, wo: p.ort || '', worte: { ...huellenworte(p), duengen: 'Gedüngt' }, aufgaben };
+}
 function planAbgeben() {
-  if (!huelle) return;
-  const ids = (l) => l.map((p) => p.id), knopf = ({ art, giessen: g, duengen: d }) => {
-    if (art === 'vorabend') return '';
-    if (g.length && d.length) return 'Alles erledigt';
-    if (g.length + d.length > 1) return g.length ? 'Alle gegossen' : 'Alle gedüngt';
-    return g.length ? (k.tank(g[0]) ? 'Aufgefüllt' : 'Gegossen') : 'Gedüngt';
-  };
-  huelle.plan(JSON.stringify({
-    eintraege: mitteilungGewollt() ? planen().map((m) => ({ zeit: m.zeit, fuer: m.fuer, art: m.art, text: satz(m), giessen: ids(m.giessen), duengen: ids(m.duengen), fertig: knopf(m), feucht: m.art !== 'vorabend' && m.giessen.length === 1 && !m.duengen.length ? (k.tank(m.giessen[0]) ? 'Noch voll' : 'Noch feucht') : '' })) : [],
-    offen: k.alleAufgaben(daten.pflanzen).filter((a) => a.faellig <= heute()).map((a) => `${a.p.id}:${a.art}`),
-  }));
+  if (!huelle?.aufgaben) return;
+  const e = einst();
+  huelle.aufgaben(JSON.stringify({ stand: heute(), uhrzeit: e.uhrzeit, runden: k.zeitplan(e.uhrzeit, e.adhs), urlaube: urlaube().map(({ von, bis }) => ({ von, bis })), texte: HUELLENTEXTE, pflanzen: mitteilungGewollt() ? daten.pflanzen.map((p) => huellenpflanze(p, e)) : [] }));
 }
 /** Übernimmt, was in Android-Mitteilungen angetippt wurde. Die Nummer wird mitgespeichert, damit nichts doppelt zählt. */
 async function antwortenHolen() {
@@ -226,8 +231,18 @@ const tagWort = (tag) => { const n = k.abstandTage(heute(), tag); return n === 0
 function mitteilungsstatus() {
   if (huelle && !mitteilungAn()) return `<div class="status">${ic('glocke')}<div><b>${mitteilungGewollt() ? 'Von Android blockiert' : 'Noch aus'}</b><span>${mitteilungGewollt() ? 'Erlaube Plant Daddy, dir Mitteilungen zu schicken.' : 'Dein Handy erinnert dich gerade nicht.'}</span></div></div><div class="stapel"><button class="haupt" data-tu="${mitteilungGewollt() ? 'freigeben' : 'einschalten'}">${mitteilungGewollt() ? 'Einstellungen öffnen' : 'Mitteilungen einschalten'}</button></div>`;
   if (!mitteilungAn()) return `<div class="status">${ic('glocke')}<div><b>Noch aus</b><span>Dein iPhone erinnert dich gerade nicht.</span></div></div><div class="stapel"><button class="haupt" data-tu="einschalten">Mitteilungen einschalten</button></div>${abgleichKasten()}`;
-  const m = planen()[0];
+  const m = huelle ? (huellenstatus().naechste ? { zeit: huellenstatus().naechste } : null) : planen()[0];
   return `<div class="status an">${ic('glocke', true)}<div><b>Mitteilungen sind an</b><span>${m ? `Nächste: ${tagWort(m.zeit.slice(0, 10))}, ${uhr(m.zeit.slice(11))}` : 'Zurzeit steht nichts an.'}</span></div></div>${abgleichKasten()}`;
+}
+/** Android: eine Mitteilung je Pflanze, ab sechs gesammelt, mit denselben Knöpfen wie in Plan.java. */
+function huellenvorschau(l) {
+  const haupt = l.find((m) => m.art === 'haupt') || l[0], alle = [...new Set([...haupt.giessen, ...haupt.duengen])], t = HUELLENTEXTE, satzMit = (x, p) => x.replace('{name}', k.pflanzenname(p)).replace('{n}', alle.length);
+  const zettel = (titel, text, knoepfe) => `<div class="zettel"><span aria-hidden="true">🪴</span><p>${h(titel)}${text ? `<small>${h(text)}</small>` : ''}<span class="tasten" aria-hidden="true">${knoepfe.map((x) => `<i>${x}</i>`).join('')}</span></p></div>`;
+  const spaet = l.find((m) => m.art === 'haupt')?.zeit.slice(11) > '18:00' ? t.kMorgen : t.kSpaeter;
+  const einzeln = (p) => { const g = haupt.giessen.includes(p), d = haupt.duengen.includes(p), w = huellenworte(p); return zettel(satzMit(g && d ? t.beides : g ? t.durst : t.hunger, p), g ? huellenpflanze(p, einst()).menge : '', g && d ? [t.kBeides, w.nur, spaet] : g ? [w.giessen, spaet, w.feucht] : ['Gedüngt', spaet]); };
+  const vor = l.find((m) => m.art === 'vorabend'), nach = l.filter((m) => m.art !== 'haupt' && m.art !== 'vorabend');
+  return `${vor ? `<p class="tipp">Am Vorabend um ${uhr(vor.zeit.slice(11))} kommt eine kurze Vorwarnung.</p>` : ''}<p class="tipp">${uhr(haupt.zeit.slice(11))}</p>${alle.length > 5 ? zettel(satzMit(haupt.giessen.length ? (haupt.duengen.length ? t.viele : t.vieleDurst) : t.vieleHunger, alle[0]), alle.map(k.pflanzenname).join(', '), [haupt.giessen.length ? (haupt.duengen.length ? t.kAlles : t.kAlleGegossen) : t.kAlleGeduengt, spaet, t.kEinzeln]) : alle.map(einzeln).join('')}
+    <p class="tipp">${nach.length ? `Um ${aufzaehlen(nach.map((m) => uhr(m.zeit.slice(11)).replace(' Uhr', '')))} Uhr hake ich nach, aber nur für Pflanzen, die noch offen sind. ` : ''}Bis fünf Pflanzen bekommt jede ihre eigene Mitteilung, ab sechs gibt es eine gemeinsame. Ohne Antwort melde ich mich am nächsten Tag wieder.</p>`;
 }
 /** Zeigt den nächsten Tag mit Aufgaben so, wie er auf dem Sperrbildschirm ankommt. */
 function mitteilungsvorschau() {
@@ -235,7 +250,8 @@ function mitteilungsvorschau() {
   if (!e.giessen && !e.duengen) return '<p class="tipp">Wähle oben aus, woran du erinnert werden möchtest.</p>';
   if (!erster) return '<p class="tipp">Sobald Termine anstehen, siehst du hier ein Beispiel.</p>';
   const l = alle.filter((m) => m.fuer === erster.fuer);
-  return `<p>${tagWort(erster.fuer)} sieht das so aus:</p><ol class="banner">${l.map((m) => `<li><time>${m.art === 'vorabend' ? 'Vorabend, ' : ''}${uhr(m.zeit.slice(11))}</time><div><span aria-hidden="true">🪴</span><p><small>${huelle ? 'Plant Daddy' : 'Erinnerungen'}</small>${h(satz(m))}</p></div></li>`).join('')}</ol>${l.length > 1 ? `<p class="tipp">${huelle ? 'Schon fertig? Tippe in der Mitteilung auf „Gegossen“ oder hake in der App ab, dann ist für den Tag Ruhe.' : 'Schon fertig? Dann stoppst du den Rest des Tages in der App mit einem Tipp.'} Nach 21 Uhr hakt nichts mehr nach.</p>` : ''}`;
+  if (huelle) return `<p>${tagWort(erster.fuer)} sieht das so aus:</p>${huellenvorschau(l)}`;
+  return `<p>${tagWort(erster.fuer)} sieht das so aus:</p><ol class="banner">${l.map((m) => `<li><time>${m.art === 'vorabend' ? 'Vorabend, ' : ''}${uhr(m.zeit.slice(11))}</time><div><span aria-hidden="true">🪴</span><p><small>Erinnerungen</small>${h(satz(m))}</p></div></li>`).join('')}</ol>${l.length > 1 ? '<p class="tipp">Schon fertig? Dann stoppst du den Rest des Tages in der App mit einem Tipp. Nach 21 Uhr hakt nichts mehr nach.</p>' : ''}`;
 }
 
 const willkommen = `<section class="held l-froh willkommen"><b class="marke">plant daddy</b>${daddy()}</section>`;
