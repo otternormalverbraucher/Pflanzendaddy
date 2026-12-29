@@ -4,7 +4,8 @@ import { ALLE_GEGOSSEN, GEGOSSEN, GEDUENGT, blase, mitteilungstext, spruch, urla
 import { THEMEN, gueltig, themaAnwenden } from './themen.js';
 import { mengentext, alsPdf, seiten, wo } from './liste.js';
 import { cocktail, daddy, farbe, ic, lichterkette, party, pflanzenbild, rahmenbild, regen, RUHE, strobo, stroboAus, wachszweig } from './zeichnung.js';
-import { lesen, schreiben } from './speicher.js';
+import { lesen, schreiben as ablegen } from './speicher.js';
+import { APK, GERAET, androidBrowser, huelle, huelleSichern, huelleTeilen, neuesteHuelle } from './geraet.js';
 
 // Datenbank, Sicherungskennung und Kopfzeile heißen intern weiter „pflanzendaddy“, damit keine Daten verloren gehen.
 const NAME_KURZBEFEHL = 'Plant Daddy';
@@ -13,9 +14,9 @@ const VORSCHAU = 'vorschau' in document.documentElement.dataset;
 const inhalt = document.getElementById('inhalt');
 const leiste = document.getElementById('leiste');
 const meldung = document.getElementById('meldung');
-const installiert = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const installiert = Boolean(huelle) || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
-/** daten: pflanzen, uhrzeit, mitteilung (giessen, duengen, adhs, aus), kurzbefehl (eingerichtet?), gesendet (zeilen, bis: was das iPhone kennt), unterwegs (ebenso, noch unbestätigt),
+/** daten: pflanzen, uhrzeit, mitteilung (giessen, duengen, adhs, aus), kurzbefehl (Mitteilungen eingerichtet?), antwortNr (letzte übernommene Antwort aus einer Android-Mitteilung), gesendet (zeilen, bis: was das iPhone kennt), unterwegs (ebenso, noch unbestätigt),
  * thema, strobo (an?), gefeiert (Tag), urlaube ({ id, von, bis, name, plan der verschickten Gießliste, fertig }). Fotos liegen einzeln. */
 let daten;
 let schluessel = '';
@@ -25,22 +26,56 @@ let neueId = ''; // wächst einmal ins Bild
 let entwurf = null; // neuer Urlaub, noch nicht gespeichert
 let kalMonat = '', kalTag = '';
 let gezeichnet = null; // zuletzt gezeichnete Gießliste
+let huellenummer = 0; // veröffentlichte Android-App, 0 = keine
 let geht = null; // eben gelöscht, verlässt gerade den Laufsteg
 
 const heute = () => k.tagVon(new Date());
 const h = (s) => String(s ?? '').replace(/[&<>"']/g, (z) => `&#${z.charCodeAt(0)};`);
+const schreiben = async (werte) => { await ablegen(werte); if (werte.daten) planAbgeben(); };
 const sichern = () => schreiben({ daten });
 const pflanzeVon = (id) => daten.pflanzen.find((p) => p.id === id);
 const einst = () => ({ giessen: true, duengen: true, adhs: 'aus', ...daten.mitteilung, uhrzeit: daten.uhrzeit });
 const PROBE = `${k.MARKE} Hi Honey, es klappt`;
-const mitteilungAn = () => daten.kurzbefehl && !daten.mitteilung?.aus;
+const huellenstatus = () => JSON.parse(huelle.status());
+const mitteilungGewollt = () => daten.kurzbefehl && !daten.mitteilung?.aus;
+const mitteilungAn = () => mitteilungGewollt() && (!huelle || huellenstatus().erlaubt);
 const urlaube = () => daten.urlaube.filter((u) => !u.fertig);
 /** Der laufende oder nächste Urlaub. Beendete zählen erst nach der Rückfrage nicht mehr. */
 const urlaub = () => urlaube()[0];
-const VORRAT = 28;
+const VORRAT = huelle ? 90 : 28;
 const planen = () => k.mitteilungen(daten.pflanzen, einst(), new Date(), urlaube(), VORRAT);
 const satz = (m) => mitteilungstext(m, k.pflanzenname, (p) => p.ort || '');
 const alsZeile = (m) => `${k.MARKE} ${satz(m).replace(/[|\r\n]+/g, ' ').trim()}|${m.zeit}`;
+/** Android stellt seine Wecker selbst. Es bekommt nach jeder Änderung den ganzen Plan. */
+function planAbgeben() {
+  if (!huelle) return;
+  const ids = (l) => l.map((p) => p.id), knopf = ({ art, giessen: g, duengen: d }) => {
+    if (art === 'vorabend') return '';
+    if (g.length && d.length) return 'Alles erledigt';
+    if (g.length + d.length > 1) return g.length ? 'Alle gegossen' : 'Alle gedüngt';
+    return g.length ? (k.tank(g[0]) ? 'Aufgefüllt' : 'Gegossen') : 'Gedüngt';
+  };
+  huelle.plan(JSON.stringify({
+    eintraege: mitteilungGewollt() ? planen().map((m) => ({ zeit: m.zeit, fuer: m.fuer, art: m.art, text: satz(m), giessen: ids(m.giessen), duengen: ids(m.duengen), fertig: knopf(m), feucht: m.art !== 'vorabend' && m.giessen.length === 1 && !m.duengen.length ? (k.tank(m.giessen[0]) ? 'Noch voll' : 'Noch feucht') : '' })) : [],
+    offen: k.alleAufgaben(daten.pflanzen).filter((a) => a.faellig <= heute()).map((a) => `${a.p.id}:${a.art}`),
+  }));
+}
+/** Übernimmt, was in Android-Mitteilungen angetippt wurde. Die Nummer wird mitgespeichert, damit nichts doppelt zählt. */
+async function antwortenHolen() {
+  const neue = JSON.parse(huelle.antworten()).filter((a) => a.nr > (daten.antwortNr || 0)), namen = new Set(); let feucht = '';
+  for (const a of neue) {
+    for (const art of k.ARTEN) for (const p of a[art].map(pflanzeVon).filter(Boolean)) {
+      if (p.verlauf.some((v) => v.art === art && v.tag >= a.tag)) continue; // schon in der App abgehakt
+      if (a.was === 'feucht') { k.rueckmeldung(p, 'feucht', a.tag); feucht = `Gemerkt. ${k.pflanzenname(p)} ist am ${datum(p.aufgaben.giessen.faellig)} wieder dran.`; } else { k.erledigen(p, art, a.tag); namen.add(k.pflanzenname(p)); }
+    }
+    daten.antwortNr = a.nr;
+  }
+  if (!neue.length) return false;
+  await sichern(); huelle.verarbeitet(daten.antwortNr);
+  const text = feucht || (namen.size ? `${aufzaehlen([...namen])}: übernommen aus der Mitteilung.` : '');
+  if (text) setTimeout(() => sagen(text), 300);
+  return true;
+}
 const zeilen = () => (mitteilungAn() ? planen().map(alsZeile) : []);
 const aktuell = () => k.nochAktuell(daten.gesendet, zeilen(), new Date());
 const phase = () => k.reisephase(urlaub(), heute());
@@ -98,6 +133,7 @@ const kopf = (titel, zurueck) => `${zurueck ? `<a class="zurueck" href="#${zurue
 const seite = (html) => `<div class="inhalt frei">${html}</div>`;
 
 function abgleichKasten() {
+  if (huelle) return '';
   if (!daten.kurzbefehl) return '';
   if (daten.unterwegs) return `<div class="hinweis"><p><strong>Hat es geklappt?</strong></p><p>Kurzbefehle sollte „Fertig“ gemeldet haben.</p><div class="stapel"><button class="haupt" data-tu="geklappt">Ja, alles gut</button><button class="zweit" data-tu="abgleichen">Noch einmal versuchen</button></div></div>`;
   if (aktuell()) return '';
@@ -188,6 +224,7 @@ const STUFE = [['aus', 'Einmal am Tag', 'Eine Mitteilung, dann ist Ruhe.'], ['sa
 const uhr = (z) => `${Number(z.slice(0, 2))}:${z.slice(3)} Uhr`;
 const tagWort = (tag) => { const n = k.abstandTage(heute(), tag); return n === 0 ? 'Heute' : n === 1 ? 'Morgen' : new Date(`${tag}T12:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }); };
 function mitteilungsstatus() {
+  if (huelle && !mitteilungAn()) return `<div class="status">${ic('glocke')}<div><b>${mitteilungGewollt() ? 'Von Android blockiert' : 'Noch aus'}</b><span>${mitteilungGewollt() ? 'Erlaube Plant Daddy, dir Mitteilungen zu schicken.' : 'Dein Handy erinnert dich gerade nicht.'}</span></div></div><div class="stapel"><button class="haupt" data-tu="${mitteilungGewollt() ? 'freigeben' : 'einschalten'}">${mitteilungGewollt() ? 'Einstellungen öffnen' : 'Mitteilungen einschalten'}</button></div>`;
   if (!mitteilungAn()) return `<div class="status">${ic('glocke')}<div><b>Noch aus</b><span>Dein iPhone erinnert dich gerade nicht.</span></div></div><div class="stapel"><button class="haupt" data-tu="einschalten">Mitteilungen einschalten</button></div>${abgleichKasten()}`;
   const m = planen()[0];
   return `<div class="status an">${ic('glocke', true)}<div><b>Mitteilungen sind an</b><span>${m ? `Nächste: ${tagWort(m.zeit.slice(0, 10))}, ${uhr(m.zeit.slice(11))}` : 'Zurzeit steht nichts an.'}</span></div></div>${abgleichKasten()}`;
@@ -198,7 +235,7 @@ function mitteilungsvorschau() {
   if (!e.giessen && !e.duengen) return '<p class="tipp">Wähle oben aus, woran du erinnert werden möchtest.</p>';
   if (!erster) return '<p class="tipp">Sobald Termine anstehen, siehst du hier ein Beispiel.</p>';
   const l = alle.filter((m) => m.fuer === erster.fuer);
-  return `<p>${tagWort(erster.fuer)} sieht das so aus:</p><ol class="banner">${l.map((m) => `<li><time>${m.art === 'vorabend' ? 'Vorabend, ' : ''}${uhr(m.zeit.slice(11))}</time><div><span aria-hidden="true">🪴</span><p><small>Erinnerungen</small>${h(satz(m))}</p></div></li>`).join('')}</ol>${l.length > 1 ? '<p class="tipp">Schon fertig? Dann stoppst du den Rest des Tages in der App mit einem Tipp. Nach 21 Uhr hakt nichts mehr nach.</p>' : ''}`;
+  return `<p>${tagWort(erster.fuer)} sieht das so aus:</p><ol class="banner">${l.map((m) => `<li><time>${m.art === 'vorabend' ? 'Vorabend, ' : ''}${uhr(m.zeit.slice(11))}</time><div><span aria-hidden="true">🪴</span><p><small>${huelle ? 'Plant Daddy' : 'Erinnerungen'}</small>${h(satz(m))}</p></div></li>`).join('')}</ol>${l.length > 1 ? `<p class="tipp">${huelle ? 'Schon fertig? Tippe in der Mitteilung auf „Gegossen“ oder hake in der App ab, dann ist für den Tag Ruhe.' : 'Schon fertig? Dann stoppst du den Rest des Tages in der App mit einem Tipp.'} Nach 21 Uhr hakt nichts mehr nach.</p>` : ''}`;
 }
 
 const willkommen = `<section class="held l-froh willkommen"><b class="marke">plant daddy</b>${daddy()}</section>`;
@@ -320,14 +357,14 @@ const ansichten = {
     return seite(`<h1>Einstellungen</h1>
       <h2>Themes</h2><fieldset class="themen"><legend class="nurlaut">Theme auswählen</legend>${THEMEN.map((t) => `<label><input type="radio" name="thema" value="${t.id}" ${t.id === gueltig(daten.thema) ? 'checked' : ''}><span class="thema"><span class="probe" data-thema="${t.id}" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="wer"><b>${t.name}</b><small>${t.text}</small></span><span class="punkt">${ic('haken')}</span></span></label>`).join('')}</fieldset>
       <div id="strobokasten" class="ruhig" ${gueltig(daten.thema) === 'brat' ? '' : 'hidden'}><label class="kasten"><b>Stroboskop, wenn alle gegossen sind</b><input type="checkbox" id="strobo" ${daten.strobo ? 'checked' : ''} ${RUHE() ? 'disabled' : ''}></label>
-        <p>${RUHE() ? 'Auf diesem iPhone ist „Bewegung reduzieren“ eingeschaltet. Das Stroboskop bleibt deshalb aus.' : 'Achtung: 2 Sekunden lang zehn Lichtblitze pro Sekunde. Das kann bei lichtempfindlichen Menschen Anfälle auslösen, auch beim ersten Mal. Tippen beendet es sofort.'}</p></div>
+        <p>${RUHE() ? `Auf diesem ${GERAET} ${huelle ? 'sind Animationen ausgeschaltet' : 'ist „Bewegung reduzieren“ eingeschaltet'}. Das Stroboskop bleibt deshalb aus.` : 'Achtung: 2 Sekunden lang zehn Lichtblitze pro Sekunde. Das kann bei lichtempfindlichen Menschen Anfälle auslösen, auch beim ersten Mal. Tippen beendet es sofort.'}</p></div>
       <p class="tipp">Weitere Themes kommen später dazu.</p>
       <h2>Mitteilungen</h2><a class="zeile" href="#mitteilungen">${ic('glocke', mitteilungAn())}<span class="wer"><b>${mitteilungAn() ? 'An' : 'Aus'}</b><small>${mitteilungAn() ? `${uhr(daten.uhrzeit)}, ${STUFE.find(([s]) => s === einst().adhs)[1]}` : 'Tippen zum Einrichten'}</small></span></a>
       <h2>Fotoerkennung</h2><label class="feldname">Schlüssel von Pl@ntNet<input id="schluessel" type="password" autocomplete="off" value="${h(schluessel)}"></label>
-      <p class="tipp">${schluessel ? 'Gespeichert, nur auf diesem iPhone.' : 'Kostenlos: Konto bei <a href="https://my.plantnet.org" target="_blank" rel="noopener">my.plantnet.org</a> anlegen, „API key“ kopieren und hier einsetzen.'}</p>
-      <h2>Sicherung</h2><p>Die Pflanzen liegen nur auf diesem iPhone. Wird die App vom Home-Bildschirm gelöscht, sind sie weg. Lege ab und zu eine Sicherung in „Dateien“ ab.</p>
+      <p class="tipp">${schluessel ? `Gespeichert, nur auf diesem ${GERAET}.` : 'Kostenlos: Konto bei <a href="https://my.plantnet.org" target="_blank" rel="noopener">my.plantnet.org</a> anlegen, „API key“ kopieren und hier einsetzen.'}</p>
+      <h2>Sicherung</h2><p>Die Pflanzen liegen nur auf diesem ${GERAET}. Wird die App ${huelle ? 'deinstalliert' : 'vom Home-Bildschirm gelöscht'}, sind sie weg. Lege ab und zu eine Sicherung ${huelle ? 'ab, zum Beispiel in deiner Cloud' : 'in „Dateien“ ab'}.</p>
       <div class="stapel"><button class="zweit" data-tu="sicherung">Sicherung erstellen</button><label class="fotoknopf"><input type="file" id="wiederherstellen" accept=".json,application/json"><span class="zweit">Sicherung einlesen</span></label></div>
-      <p class="tipp">${daten.sicherung ? `Letzte Sicherung: ${datum(daten.sicherung)}.` : 'Noch keine Sicherung.'}</p>`);
+      <p class="tipp">${daten.sicherung ? `Letzte Sicherung: ${datum(daten.sicherung)}.` : 'Noch keine Sicherung.'}</p>${huelle ? `<p class="tipp">Android-App, Fassung ${huelle.version()}</p>` : ''}`);
   },
 
   mitteilungen() {
@@ -339,6 +376,7 @@ const ansichten = {
       <h2>Woran?</h2><div class="ruhig">${schalter('m-giessen', 'Gießen', e.giessen)}${schalter('m-duengen', 'Düngen', e.duengen)}</div>
       <h2>ADHS-Modus</h2><p>Eine Mitteilung ist schnell weggewischt. Hier bleibt Daddy freundlich dran.</p><fieldset class="themen"><legend class="nurlaut">Wie oft erinnern?</legend>${STUFE.map(([s, n, x]) => `<label><input type="radio" name="adhs" value="${s}" ${s === e.adhs ? 'checked' : ''}><span class="thema"><span class="wer"><b>${n}</b><small>${x}</small></span><span class="punkt">${ic('haken')}</span></span></label>`).join('')}</fieldset>
       <h2>Vorschau</h2><div id="mvorschau">${mitteilungsvorschau()}</div>
+      ${huelle && mitteilungAn() ? `<h2>Auf diesem Handy</h2><div class="stapel"><button class="zweit" data-tu="testen">${ic('glocke')}Testmitteilung schicken</button><button class="zweit" data-tu="ton">Ton und Vibration</button>${huellenstatus().akkuFrei ? '' : '<button class="zweit" data-tu="akku">Akkusparen ausnehmen</button>'}</div>${huellenstatus().akkuFrei ? '' : '<p class="tipp">Manche Handys unterdrücken Mitteilungen, um Akku zu sparen. Die Ausnahme verhindert das.</p>'}` : ''}
       ${mitteilungAn() ? '<button class="zweit abstand" data-tu="ausschalten">Mitteilungen ausschalten</button>' : ''}`);
   },
 
@@ -368,6 +406,11 @@ const ansichten = {
   },
 
   start() {
+    if (androidBrowser && !daten.ohneInstallation) return `${willkommen}<div class="inhalt frei">
+      <h1>Plant Daddy für dein Handy</h1>${huellenummer ? `<p class="leise">Kostenlos und ohne Play Store. Android fragt deshalb einmal nach.</p>
+      <ol><li>Tippe auf „App laden“ und öffne danach die Datei.</li><li>Erlaube deinem Browser das Installieren, wenn Android danach fragt.</li><li>Tippe auf „Installieren“ und dann auf „Öffnen“.</li></ol>
+      <a class="haupt" href="${APK}">App laden</a><p></p>` : '<p class="leise">Die Android-App ist noch nicht fertig. Schau bald wieder vorbei.</p>'}
+      <button class="zweit" data-tu="ohne-installation">Nur kurz hier im Browser ansehen</button></div>`;
     if (!installiert && !daten.ohneInstallation) return `${willkommen}<div class="inhalt frei">
       <h1>Plant Daddy auf deinen Home-Bildschirm</h1><p class="leise">So bleiben deine Pflanzen gespeichert, und die App öffnet sich wie jede andere.</p>
       <ol><li>Tippe in Safari auf das Teilen-Symbol. Je nach iOS steckt es hinter den drei Punkten.</li><li>Wähle „Zum Home-Bildschirm“ und dann „Hinzufügen“.</li><li>Öffne Plant Daddy ab jetzt über das neue Symbol.</li></ol>
@@ -445,10 +488,13 @@ async function zeigen() {
   randfarbe();
   if (!gleich) { inhalt.classList.remove('rein'); void inhalt.offsetWidth; inhalt.classList.add('rein'); scrollTo(0, 0); letzteAdresse = location.hash; }
 }
+const rgb = (f) => (f.match(/[\d.]+/g) || [251, 241, 223]).slice(0, 3).map(Number);
+const hex = (f) => `#${rgb(f).map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')}`, dunkelheit = (f) => { const [r, g, b] = rgb(f); return 1 - (0.3 * r + 0.59 * g + 0.11 * b) / 255; };
 /** Färbt den Rand oben um die Uhr passend zur Seite. */
 function randfarbe() {
   const held = inhalt.querySelector('.held'), laune = held && [...held.classList].find((c) => c.startsWith('l-')).slice(2);
   document.getElementById('randfarbe').content = getComputedStyle(document.documentElement).getPropertyValue(held ? `--held-${laune}` : '--grund').trim();
+  if (huelle) { const s = getComputedStyle(leiste), unten = leiste.hidden ? getComputedStyle(document.body).backgroundColor : s.backgroundColor; huelle.farbe(document.getElementById('randfarbe').content, hex(unten), dunkelheit(unten) < 0.5); }
 }
 const gehe = (z) => { if (location.hash === `#${z}`) return zeigen(); location.hash = z; };
 
@@ -616,10 +662,15 @@ const tun = {
   },
   async 'ohne-installation'() { daten.ohneInstallation = true; await sichern(); zeigen(); },
   async einschalten() {
+    if (huelle) { daten.kurzbefehl = true; daten.mitteilung = { ...daten.mitteilung, aus: false }; await sichern(); huelle.erlaubnis(); return; }
     if (!daten.kurzbefehl) return gehe('kurzbefehl');
     daten.mitteilung = { ...daten.mitteilung, aus: false }; await sichern(); return tun.abgleichen();
   },
-  async ausschalten() { daten.mitteilung = { ...daten.mitteilung, aus: true }; await sichern(); return tun.abgleichen(); },
+  freigeben() { huelle.einstellungen('mitteilungen'); },
+  ton() { huelle.einstellungen('ton'); },
+  akku() { huelle.einstellungen('akku'); },
+  testen() { huelle.probe(); sagen('In zehn Sekunden kommt eine Mitteilung. Sperr ruhig den Bildschirm.'); },
+  async ausschalten() { daten.mitteilung = { ...daten.mitteilung, aus: true }; await sichern(); if (huelle) return zeigen(); return tun.abgleichen(); },
   probelauf() {
     const z = new Date(Date.now() + 2 * 60000), zwei = (n) => String(n).padStart(2, '0');
     if (VORSCHAU) return sagen('In der Vorschau passiert hier nichts.');
@@ -640,13 +691,14 @@ const tun = {
     const fotos = {};
     for (const p of daten.pflanzen) fotos[p.id] = await lesen(`foto-${p.id}`);
     const datei = new File([JSON.stringify({ pflanzendaddy: 1, daten, fotos })], `Plant-Daddy-${heute()}.json`, { type: 'application/json' });
-    if (!await teilen([datei])) return;
+    if (!await (huelle ? huelleSichern(datei) : teilen([datei]))) return;
     daten.sicherung = heute(); await sichern(); zeigen();
   },
 };
 
 /** Öffnet „Teilen“, sonst lädt es die Dateien herunter. false = abgebrochen. */
 async function teilen(files) {
+  if (huelle) return huelleTeilen(files);
   if (navigator.canShare?.({ files })) {
     try { await navigator.share({ files }); } catch (e) { if (e.name === 'AbortError') return false; throw e; }
   } else for (const f of files) {
@@ -750,6 +802,15 @@ addEventListener('hashchange', abgefangen(zeigen));
 addEventListener('hashchange', stroboAus);
 document.addEventListener('visibilitychange', stroboAus);
 let gezeigterTag = heute();
+if (huelle) addEventListener('plantdaddy', abgefangen(async ({ detail }) => {
+  if (!daten || !['antwort', 'sichtbar', 'erlaubnis', 'heute'].includes(detail)) return;
+  const neues = await antwortenHolen();
+  if (!neues && detail === 'sichtbar') planAbgeben(); // Vorrat auffrischen
+  if (detail === 'heute' && !neu) return gehe('heute');
+  if (neu || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
+  if (neues && /^(#heute|#kalender|#pflanze.*)?$/.test(location.hash)) return zeigen();
+  if (location.hash === '#mitteilungen') { await zeigen(); if (detail === 'erlaubnis' && mitteilungGewollt()) mitteilungAn() ? sagen('Läuft. Ich melde mich, wenn jemand Durst hat.') : huelle.einstellungen('mitteilungen'); }
+}));
 document.addEventListener('visibilitychange', () => {
   // Über Nacht offen geblieben: „Heute“ neu berechnen. Offene Eingaben bleiben unberührt.
   if (!document.hidden && gezeigterTag !== heute()) { gezeigterTag = heute(); if (/^(#heute)?$/.test(location.hash)) zeigen(); }
@@ -761,7 +822,10 @@ try {
   if (!daten.gesendet?.zeilen) daten.gesendet = null;
   schluessel = (await lesen('schluessel')) || '';
   themaAnwenden(daten.thema);
+  if (huelle && !await antwortenHolen()) planAbgeben();
+  if (androidBrowser) huellenummer = await neuesteHuelle();
   await zeigen();
+  if (huelle && await neuesteHuelle() > huelle.version()) sagen('Es gibt eine neue Android-App.', 'Laden', () => { location.href = APK; });
 } catch (e) {
   inhalt.innerHTML = `<div class="inhalt frei"><h1>Speicher nicht lesbar</h1><p>Schließe die App und öffne sie noch einmal. Lösche sie nicht, deine Pflanzen sind noch gespeichert.</p><p><small>${h(e?.message)}</small></p></div>`;
 }

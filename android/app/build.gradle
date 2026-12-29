@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' }
+android {
+  namespace 'io.github.otternormalverbraucher.plantdaddy'
+  compileSdk 35
+  defaultConfig {
+    applicationId 'io.github.otternormalverbraucher.plantdaddy' // nie ändern, sonst gilt sie als andere App
+    minSdk 26
+    targetSdk 34
+    versionCode 1
+    versionName "1.${versionCode}"
+  }
+  buildFeatures { buildConfig true }
+  buildTypes {
+    release { buildConfigField 'String', 'ADRESSE', '"https://otternormalverbraucher.github.io/Pflanzendaddy/"'; manifestPlaceholders = [klartext: 'false'] }
+    // Nur für Tests: lädt die App vom Testrechner
+    debug { buildConfigField 'String', 'ADRESSE', '"http://localhost:8123/"'; manifestPlaceholders = [klartext: 'true'] }
+  }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+  implementation 'androidx.core:core:1.13.1'
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'org.json:json:20240303'
+}

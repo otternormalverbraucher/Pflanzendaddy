@@ -1,0 +1,50 @@
+// Prüft die echte App auf einem Android-Gerät oder Emulator, das an adb hängt: node android/geraetetest.cjs <app-debug.apk> [Ordner für Bilder]
+const { execFileSync } = require('child_process'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
+const wurzel = path.join(__dirname, '..'), [, , apk, ordner] = process.argv, PAKET = 'io.github.otternormalverbraucher.plantdaddy', FENSTER = `${PAKET}/.Hauptfenster`;
+const typ = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 1e8 }).trim(), sh = (b) => adb('shell', b), pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const server = http.createServer((q, r) => { let p = q.url.split('?')[0]; if (p === '/') p = '/index.html'; const f = path.join(wurzel, p); if (!f.startsWith(wurzel) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': typ[path.extname(f)] || 'text/plain' }); r.end(fs.readFileSync(f)); });
+const bis = async (was, tu, sekunden = 30) => { const ende = Date.now() + sekunden * 1000; let letzter; while (Date.now() < ende) { try { const x = await tu(); if (x) return x; } catch (e) { letzter = e; } await pause(500); } throw new Error(`Nicht eingetreten: ${was} ${letzter?.message || ''}`); };
+const schritt = (t) => console.log('✓', t);
+let bild = 0; const foto = (n) => { if (ordner) fs.writeFileSync(`${ordner}/${++bild}-${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 })); };
+async function js(code) {
+  const pid = sh(`pidof ${PAKET}`); adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid}`);
+  const seite = (await (await fetch('http://localhost:9333/json')).json()).find((x) => x.type === 'page'), ws = new WebSocket(seite.webSocketDebuggerUrl);
+  await new Promise((ok, f) => { ws.onopen = ok; ws.onerror = () => f(new Error('Keine Verbindung')); });
+  const antwort = await new Promise((ok, f) => { setTimeout(() => f(new Error('Zeit um')), 10000); ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id === 1) ok(d); }; ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: code, awaitPromise: true, returnByValue: true, userGesture: true } })); });
+  ws.close(); if (antwort.error || antwort.result.exceptionDetails) throw new Error(JSON.stringify(antwort.error || antwort.result.exceptionDetails).slice(0, 400));
+  return antwort.result.result.value;
+}
+const seite = (t, s) => bis(`Text „${t}“ in der App`, () => js(`document.body.innerText.includes(${JSON.stringify(t)})`), s);
+const daten = (neu) => js(`new Promise((ok) => { const r = indexedDB.open('pflanzendaddy'); r.onsuccess = () => { const l = r.result.transaction('daten', 'readwrite').objectStore('daten'), q = l.get('daten'); q.onsuccess = () => { const n = ${JSON.stringify(neu || null)}; if (!n) return ok(q.result); l.put(Object.assign(q.result, n), 'daten').onsuccess = () => ok(1); }; }; })`);
+const baum = () => { sh('uiautomator dump /sdcard/b.xml'); return sh('cat /sdcard/b.xml'); };
+const suche = (t) => { const m = [...baum().matchAll(/<node [^>]*>/g)].map((x) => x[0]).find((x) => new RegExp(`(text|content-desc)="${t}"`, 'i').test(x)); return m && m.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number); };
+const tippe = async (t) => { const [a, b, c, d] = await bis(`Knopf „${t}“`, () => suche(t), 25); sh(`input tap ${(a + c) >> 1} ${(b + d) >> 1}`); };
+const mitteilungen = () => sh(`dumpsys notification --noredact`).split('NotificationRecord').filter((x) => x.includes(`pkg=${PAKET}`));
+const starte = () => sh(`am start -n ${FENSTER} -a android.intent.action.MAIN -c android.intent.category.LAUNCHER`);
+const uhr = (min) => { const [d, z, s] = sh('date "+%Y-%m-%d %H:%M %S"').split(' '), t = new Date(`${d}T${z}:00Z`); t.setUTCMinutes(t.getUTCMinutes() + min + (Number(s) > 40 ? 1 : 0)); return t.toISOString().slice(0, 16).split('T'); };
+const plus = (tag, n) => new Date(Date.parse(tag) + n * 864e5).toISOString().slice(0, 10);
+
+(async () => {
+  await new Promise((ok) => server.listen(8123, ok)); adb('reverse', 'tcp:8123', 'tcp:8123');
+  const t = uhr(0)[0], p = (id, name, bisTag) => ({ id, art: 'Monstera deliciosa', deutsch: 'Fensterblatt', gattung: '', familie: '', spitzname: name, ort: 'Bad', standort: 'drinnen', vorschau: '', verlauf: [], aufgaben: { giessen: { faellig: plus(t, bisTag), zuletzt: plus(t, bisTag - 12), runde: 1 }, duengen: { faellig: plus(t, 200), zuletzt: null, runde: 1 } } });
+  adb('install', '-r', apk); starte(); await seite('Pl@ntNet', 60); foto('start'); schritt('App startet');
+  await js(`document.querySelector('[data-tu=loslegen]').click()`); await seite('Hier stehen bald'); foto('heute');
+  await daten({ pflanzen: [p('aa', 'Moni', 0)] }); await js(`location.hash = '#mitteilungen'`); await js('location.reload()'); await seite('Noch aus');
+  await js(`document.querySelector('[data-tu=einschalten]').click()`); await tippe('(Allow|Zulassen|Erlauben)'); await seite('Mitteilungen sind an'); foto('mitteilungen'); schritt('Erlaubnis abgefragt und erkannt');
+  // Klingelt mit beendeter App
+  const stelle = async (minuten) => { const z = uhr(minuten)[1]; await js(`(() => { const r = document.querySelector('[name=zeit][value=eigen]'), u = document.getElementById('uhrzeit'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); u.value = '${z}'; u.dispatchEvent(new Event('change', { bubbles: true })); })()`); await bis('Wecker gestellt', () => sh('dumpsys alarm').includes('klingeln')); sh('input keyevent HOME'); await pause(1500); sh(`am kill ${PAKET}`); return z; };
+  await stelle(1); assert.equal(mitteilungen().length, 0); await bis('Mitteilung erscheint', () => mitteilungen().some((x) => x.includes('Moni ist thirsty')), 130); schritt('Mitteilung kommt pünktlich, obwohl die App zu ist');
+  sh('cmd statusbar expand-notifications'); await pause(1500); foto('leiste'); await tippe('(Gegossen)'); await bis('Mitteilung weg', () => !mitteilungen().length); schritt('„Gegossen“ in der Mitteilung');
+  sh('cmd statusbar collapse'); starte(); await seite('Heute erledigt'); let d = await daten(); assert.deepEqual(d.pflanzen[0].verlauf.map((v) => [v.art, v.tag]), [['giessen', t]]); assert.equal(d.antwortNr, 1); foto('uebernommen'); schritt('App übernimmt das Gießen');
+  // Noch feucht öffnet die App und verschiebt
+  await daten({ pflanzen: [p('bb', 'Ute', 0)] }); await js(`location.hash = '#mitteilungen'`); await js('location.reload()'); await seite('Mitteilungen sind an');
+  await stelle(1); await bis('Mitteilung erscheint', () => mitteilungen().some((x) => x.includes('Ute ist thirsty')), 130); sh('cmd statusbar expand-notifications'); await tippe('(Noch feucht)');
+  await bis('Termin verschoben', async () => (await daten()).pflanzen[0].aufgaben.giessen.faellig > t, 40); assert.equal(mitteilungen().length, 0); foto('feucht'); schritt('„Noch feucht“ verschiebt den Termin');
+  // Nach einem Neustart steht der Wecker wieder
+  await bis('Wecker', () => sh('dumpsys alarm').includes('klingeln')); adb('reboot'); await pause(5000); adb('wait-for-device'); await bis('Gerät fertig', () => sh('getprop sys.boot_completed') === '1', 150); sh('input keyevent 82');
+  await bis('Wecker nach Neustart', () => sh('dumpsys alarm').includes('klingeln'), 90); schritt('Wecker überlebt den Neustart');
+  // Ohne Internet
+  adb('reverse', '--remove-all'); server.close(); server.closeAllConnections(); starte(); await seite('Ute', 60); foto('offline'); schritt('Läuft ohne Internet');
+  console.log('Gerätetest ok'); process.exit(0);
+})().catch((e) => { try { foto('fehler'); console.log(adb('logcat', '-d', '-t', '80', '*:E')); } catch { /* Gerät weg */ } console.error(e); console.log(`::error::${String(e.message).replace(/\s+/g, ' ').slice(0, 400)}`); process.exit(1); });
