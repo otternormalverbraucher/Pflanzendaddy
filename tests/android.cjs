@@ -7,7 +7,7 @@ const nachbau = () => {
   const m = JSON.parse(localStorage.getItem('huelle') || '{"erlaubt":false,"antworten":[]}'); window.m = Object.assign(m, { rufe: [], stuecke: {} });
   window.halte = () => localStorage.setItem('huelle', JSON.stringify({ erlaubt: m.erlaubt, antworten: m.antworten }));
   window.meldeAn = (detail) => dispatchEvent(new CustomEvent('plantdaddy', { detail }));
-  window.PlantDaddyAndroid = { version: () => 1, aufgaben: (t) => { m.plan = JSON.parse(t); }, antworten: () => JSON.stringify(m.antworten), verarbeitet: (n) => { m.antworten = m.antworten.filter((a) => a.nr > n); halte(); }, status: () => JSON.stringify({ erlaubt: m.erlaubt, akkuFrei: false, naechste: m.plan?.pflanzen.length ? `${m.plan.stand} 23:59` : undefined }),
+  window.PlantDaddyAndroid = { version: () => m.fassung || 1, aufgaben: (t) => { m.plan = JSON.parse(t); }, antworten: () => JSON.stringify(m.antworten), verarbeitet: (n) => { m.antworten = m.antworten.filter((a) => a.nr > n); halte(); }, status: () => JSON.stringify({ erlaubt: m.erlaubt, akkuFrei: false, updates: m.updates, naechste: m.plan?.pflanzen.length ? `${m.plan.stand} 23:59` : undefined }),
     erlaubnis: () => setTimeout(() => { m.erlaubt = !m.lehneAb; halte(); meldeAn('erlaubnis'); }, 20), probe: () => m.rufe.push('probe'), einstellungen: (w) => m.rufe.push(w), farbe: (...f) => { m.farbe = f; }, stueck: (n, b, a) => { m.stuecke[n] = (a ? '' : m.stuecke[n]) + b; return true; }, teilen: (n, t) => m.rufe.push(`${n} ${t}`), sichern: () => setTimeout(() => meldeAn('gesichert'), 20) };
 };
 (async () => {
@@ -45,5 +45,8 @@ const nachbau = () => {
   await s.goto(url + '#einstellungen'); await text('Fassung 1'); assert.equal(await s.getByText(/iPhone|Home-Bildschirm/).count(), 0); await s.click('[data-tu=sicherung]'); await text(/Letzte Sicherung/); const inhalt = await m(() => Object.values(window.m.stuecke)[0]); assert.equal(JSON.parse(Buffer.from(inhalt, 'base64').toString()).pflanzendaddy, 1); await foto(s, 'mehr');
   await s.goto(url + '#mitteilungen'); await s.click('[data-tu=ausschalten]'); await text('Noch aus'); assert.equal((await m(() => window.m.plan)).pflanzen.length, 0);
   nummer = 2; await s.reload(); await text('neue Android-App');
+  // Ab Fassung 4 aktualisiert sie sich selbst, nach einmaliger Erlaubnis
+  await s.addInitScript(() => { window.m.fassung = 4; window.m.updates = localStorage.getItem('updates') === 'ja'; }); await s.goto(url + '#einstellungen'); await s.reload(); await text('können von selbst kommen'); await s.click('button:text("Automatische Updates erlauben")'); assert.equal((await m(() => window.m.rufe)).at(-1), 'updates');
+  await m(() => { localStorage.setItem('updates', 'ja'); window.m.updates = true; meldeAn('sichtbar'); }); await text('Neue Fassungen kommen von selbst'); await foto(s, 'updates'); nummer = 9; await s.reload(); await text('Fassung 4'); await s.waitForTimeout(400); assert.equal(await s.getByText('neue Android-App').count(), 0);
   assert.deepEqual(fehler, []); await b.close(); server.close(); console.log('Android ok');
 })().catch((e) => { console.error(e); process.exit(1); });

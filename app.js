@@ -380,7 +380,7 @@ const ansichten = {
       <p class="tipp">${schluessel ? `Gespeichert, nur auf diesem ${GERAET}.` : 'Kostenlos: Konto bei <a href="https://my.plantnet.org" target="_blank" rel="noopener">my.plantnet.org</a> anlegen, „API key“ kopieren und hier einsetzen.'}</p>
       <h2>Sicherung</h2><p>Die Pflanzen liegen nur auf diesem ${GERAET}. Wird die App ${huelle ? 'deinstalliert' : 'vom Home-Bildschirm gelöscht'}, sind sie weg. Lege ab und zu eine Sicherung ${huelle ? 'ab, zum Beispiel in deiner Cloud' : 'in „Dateien“ ab'}.</p>
       <div class="stapel"><button class="zweit" data-tu="sicherung">Sicherung erstellen</button><label class="fotoknopf"><input type="file" id="wiederherstellen" accept=".json,application/json"><span class="zweit">Sicherung einlesen</span></label></div>
-      <p class="tipp">${daten.sicherung ? `Letzte Sicherung: ${datum(daten.sicherung)}.` : 'Noch keine Sicherung.'}</p>${huelle ? `<p class="tipp">Android-App, Fassung ${huelle.version()}</p>` : ''}`);
+      <p class="tipp">${daten.sicherung ? `Letzte Sicherung: ${datum(daten.sicherung)}.` : 'Noch keine Sicherung.'}</p>${huelle ? `<h2>Updates</h2>${huelle.version() < 4 ? '' : huellenstatus().updates ? '<p>Neue Fassungen kommen von selbst, sobald du die App gerade nicht benutzt. Fragt Android doch einmal nach, tippe auf „Aktualisieren“.</p>' : '<p>Damit neue Fassungen von selbst kommen, braucht Plant Daddy einmal deine Erlaubnis. Schalte sie auf der nächsten Seite ein und geh dann zurück.</p><button class="zweit" data-tu="updates">Automatische Updates erlauben</button>'}<p class="tipp">Android-App, Fassung ${huelle.version()}</p>` : ''}`);
   },
 
   mitteilungen() {
@@ -686,6 +686,7 @@ const tun = {
   },
   freigeben() { huelle.einstellungen('mitteilungen'); },
   ton() { huelle.einstellungen('ton'); },
+  updates() { huelle.einstellungen('updates'); },
   akku() { huelle.einstellungen('akku'); },
   /** Kommt nach dem Einschalten von selbst. Bis Fassung 2 der Android-App dauert sie zehn Sekunden, danach ist sie sofort da. */
   testen(davor) { huelle.probe(); sagen(`${typeof davor === 'string' ? davor : ''}${huelle.version() > 2 ? 'Die Testmitteilung ist da. Schau oben in die Leiste.' : 'In etwa zehn Sekunden kommt eine Testmitteilung.'}`); },
@@ -829,6 +830,7 @@ if (huelle) addEventListener('plantdaddy', abgefangen(async ({ detail }) => {
   if (detail === 'heute' && !neu) return gehe('heute');
   if (neu || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
   if (neues && /^(#heute|#kalender|#pflanze.*)?$/.test(location.hash)) return zeigen();
+  if (location.hash === '#einstellungen' && detail === 'sichtbar' && huelle.version() > 3) await zeigen();
   if (location.hash === '#mitteilungen') { await zeigen(); if (detail === 'erlaubnis' && mitteilungGewollt()) mitteilungAn() ? tun.testen('Läuft. ') : huelle.einstellungen('mitteilungen'); }
 }));
 document.addEventListener('visibilitychange', () => {
@@ -846,7 +848,9 @@ try {
   if (huelle && !await antwortenHolen()) planAbgeben();
   if (androidBrowser) huellenummer = await neuesteHuelle();
   await zeigen();
-  if (huelle && await neuesteHuelle() > huelle.version()) sagen('Es gibt eine neue Android-App.', 'Laden', () => { location.href = APK; });
+  const vonSelbst = huelle && huelle.version() > 3 && huellenstatus().updates;
+  if (huelle && huelle.version() > 3 && !vonSelbst && daten.gestartet && !daten.updateGefragt) { daten.updateGefragt = true; await sichern(); sagen('Neue Fassungen können von selbst kommen.', 'Erlauben', () => tun.updates()); }
+  else if (huelle && !vonSelbst && await neuesteHuelle() > huelle.version()) sagen('Es gibt eine neue Android-App.', 'Laden', () => { location.href = APK; });
 } catch (e) {
   inhalt.innerHTML = `<div class="inhalt frei"><h1>Speicher nicht lesbar</h1><p>Schließe die App und öffne sie noch einmal. Lösche sie nicht, deine Pflanzen sind noch gespeichert.</p><p><small>${h(e?.message)}</small></p></div>`;
 }

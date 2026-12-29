@@ -45,6 +45,7 @@ public final class Hauptfenster extends Activity {
   private static final int DATEI = 1, SICHERN = 2, ERLAUBNIS = 3;
   private static WeakReference<Hauptfenster> offen = new WeakReference<>(null);
   private static boolean vorn;
+  private static long zuletzt;
   private WebView web;
   private ValueCallback<Uri[]> auswahl;
   private Uri kamerabild;
@@ -55,6 +56,7 @@ public final class Hauptfenster extends Activity {
     super.onCreate(alt);
     offen = new WeakReference<>(this);
     Wecker.kanal(this);
+    Update.planen(this, false);
     if (alt != null) zuSichern = alt.getString("zuSichern");
     WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
     web = new WebView(this);
@@ -72,7 +74,10 @@ public final class Hauptfenster extends Activity {
   @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("zuSichern", zuSichern); }
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (HEUTE.equals(i.getAction())) melden("heute"); }
   @Override protected void onResume() { super.onResume(); vorn = true; web.onResume(); melden("sichtbar"); }
-  @Override protected void onPause() { vorn = false; web.onPause(); super.onPause(); }
+  @Override protected void onPause() { vorn = false; zuletzt = System.currentTimeMillis(); web.onPause(); super.onPause(); }
+  @Override protected void onStop() { super.onStop(); Update.planen(this, true); }
+  /** Offen, eben noch benutzt oder gerade wartend auf Kamera und Dateiauswahl. */
+  static boolean benutzt() { Hauptfenster f = offen.get(); return vorn || System.currentTimeMillis() - zuletzt < 600000 || f != null && !f.isDestroyed() && f.auswahl != null; }
   @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
   @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
 
@@ -149,16 +154,17 @@ public final class Hauptfenster extends Activity {
     @JavascriptInterface public void verarbeitet(int bis) { Wecker.mitPlan(Hauptfenster.this, (p) -> p.verarbeitet(bis)); }
     @JavascriptInterface public String status() throws JSONException {
       String[] n = {null}; Wecker.mitPlan(Hauptfenster.this, (p) -> { n[0] = p.naechste(); return null; });
-      return new JSONObject().put("naechste", n[0]).put("erlaubt", Wecker.erlaubt(Hauptfenster.this)).put("akkuFrei", getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())).toString();
+      return new JSONObject().put("naechste", n[0]).put("erlaubt", Wecker.erlaubt(Hauptfenster.this)).put("updates", Update.erlaubt(Hauptfenster.this)).put("akkuFrei", getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())).toString();
     }
     /** Fragt nach der Erlaubnis. Hat jemand schon zweimal abgelehnt, fragt Android nicht mehr, dann hilft nur einstellungen(). */
     @JavascriptInterface public void erlaubnis() {
       runOnUiThread(() -> { if (Build.VERSION.SDK_INT >= 33 && !Wecker.erlaubt(Hauptfenster.this)) requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, ERLAUBNIS); else melden("erlaubnis"); });
     }
     @JavascriptInterface public void probe() { Wecker.probe(Hauptfenster.this); }
-    /** was: „mitteilungen“, „ton“ oder „akku“ */
+    /** was: „mitteilungen“, „ton“, „akku“ oder „updates“ */
     @JavascriptInterface public void einstellungen(String was) {
       Intent i = was.equals("akku") ? new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))
+        : was.equals("updates") ? new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))
         : new Intent(was.equals("ton") ? Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS : Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID, Wecker.KANAL);
       runOnUiThread(() -> oeffnen(i));
     }

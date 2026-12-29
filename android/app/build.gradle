@@ -6,14 +6,15 @@ android {
     applicationId 'io.github.otternormalverbraucher.plantdaddy' // nie ändern, sonst gilt sie als andere App
     minSdk 26
     targetSdk 34
-    versionCode 3
+    versionCode 4
+    if (project.hasProperty('nummer')) versionCode project.property('nummer') as int // nur für den Updatetest
     versionName "1.${versionCode}"
   }
   buildFeatures { buildConfig true }
   buildTypes {
-    release { buildConfigField 'String', 'ADRESSE', '"https://otternormalverbraucher.github.io/Pflanzendaddy/"'; manifestPlaceholders = [klartext: 'false'] }
+    release { buildConfigField 'String', 'ADRESSE', '"https://otternormalverbraucher.github.io/Pflanzendaddy/"'; buildConfigField 'String', 'APK', '"https://github.com/otternormalverbraucher/Pflanzendaddy/releases/download/android-{n}/PlantDaddy.apk"'; manifestPlaceholders = [klartext: 'false'] }
     // Nur für Tests: lädt die App vom Testrechner
-    debug { buildConfigField 'String', 'ADRESSE', '"http://localhost:8123/"'; manifestPlaceholders = [klartext: 'true'] }
+    debug { buildConfigField 'String', 'ADRESSE', '"http://localhost:8123/"'; buildConfigField 'String', 'APK', '"http://localhost:8123/neu.apk?{n}"'; manifestPlaceholders = [klartext: 'true'] }
   }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

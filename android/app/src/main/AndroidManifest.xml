@@ -6,6 +6,9 @@
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
   <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+  <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <queries><intent><action android:name="android.media.action.IMAGE_CAPTURE"/></intent></queries>
   <application android:label="Plant Daddy" android:icon="@mipmap/symbol" android:theme="@style/App" android:allowBackup="false" android:usesCleartextTraffic="${klartext}" android:supportsRtl="false">
     <activity android:name=".Hauptfenster" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
@@ -19,6 +22,8 @@
         <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
       </intent-filter>
     </receiver>
+    <service android:name=".Update" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
+    <receiver android:name=".Update$Antwort" android:exported="false"/>
     <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.dateien" android:exported="false" android:grantUriPermissions="true">
       <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/pfade"/>
     </provider>

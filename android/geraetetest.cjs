@@ -1,9 +1,10 @@
-// Prüft die echte App auf einem Android-Gerät oder Emulator, das an adb hängt: node android/geraetetest.cjs <app-debug.apk> [Ordner für Bilder]
+// Prüft die echte App auf einem Android-Gerät oder Emulator, das an adb hängt: node android/geraetetest.cjs <app-debug.apk> [Ordner für Bilder] [neuere app-debug.apk für den Updatetest]
 const { execFileSync } = require('child_process'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
-const wurzel = path.join(__dirname, '..'), [, , apk, ordner] = process.argv, PAKET = 'io.github.otternormalverbraucher.plantdaddy', FENSTER = `${PAKET}/.Hauptfenster`;
+const wurzel = path.join(__dirname, '..'), [, , apk, ordner, neuApk] = process.argv, PAKET = 'io.github.otternormalverbraucher.plantdaddy', FENSTER = `${PAKET}/.Hauptfenster`;
 const typ = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 1e8 }).trim(), sh = (b) => adb('shell', b), pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
-const server = http.createServer((q, r) => { let p = q.url.split('?')[0]; if (p === '/') p = '/index.html'; const f = path.join(wurzel, p); if (!f.startsWith(wurzel) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': typ[path.extname(f)] || 'text/plain' }); r.end(fs.readFileSync(f)); });
+let nummer = 0;
+const server = http.createServer((q, r) => { let p = q.url.split('?')[0]; if (p === '/android/aktuell.json') return r.end(JSON.stringify({ nummer })); if (p === '/neu.apk') return r.end(fs.readFileSync(neuApk)); if (p === '/') p = '/index.html'; const f = path.join(wurzel, p); if (!f.startsWith(wurzel) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': typ[path.extname(f)] || 'text/plain' }); r.end(fs.readFileSync(f)); });
 const bis = async (was, tu, sekunden = 30) => { const ende = Date.now() + sekunden * 1000; let letzter; while (Date.now() < ende) { try { const x = await tu(); if (x) return x; } catch (e) { letzter = e; } await pause(500); } throw new Error(`Nicht eingetreten: ${was} ${letzter?.message || ''}`); };
 const schritt = (t) => console.log('✓', t);
 let bild = 0; const foto = (n) => { if (ordner) fs.writeFileSync(`${ordner}/${++bild}-${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 })); };
@@ -53,6 +54,16 @@ const plus = (tag, n) => new Date(Date.parse(tag) + n * 864e5).toISOString().sli
   // Nach einem Neustart steht der Wecker wieder
   await bis('Wecker', () => sh('dumpsys alarm').includes('klingeln')); adb('reboot'); await pause(5000); adb('wait-for-device'); await bis('Gerät fertig', () => sh('getprop sys.boot_completed') === '1', 150); sh('input keyevent 82');
   await bis('Wecker nach Neustart', () => sh('dumpsys alarm').includes('klingeln'), 90); schritt('Wecker überlebt den Neustart');
+  // Eine neue Fassung kommt von selbst, ohne einen einzigen Tipp
+  if (neuApk) {
+    const fassung = () => Number(sh(`dumpsys package ${PAKET}`).match(/versionCode=(\d+)/)[1]), job = () => { try { sh(`cmd jobscheduler run -f ${PAKET} 1`); } catch (e) { console.log(String(e.message).slice(0, 200)); } };
+    adb('reverse', 'tcp:8123', 'tcp:8123'); const vorher = fassung(); assert.ok(vorher < 99); nummer = 99;
+    starte(); await seite('Ada', 60); assert.equal(await js('JSON.parse(PlantDaddyAndroid.status()).updates'), false); await js(`location.hash = '#einstellungen'`); await seite('Automatische Updates erlauben'); await js(`document.querySelector('[data-tu=updates]').click()`); await pause(3000); foto('erlauben');
+    sh(`appops set ${PAKET} REQUEST_INSTALL_PACKAGES allow`); await pause(1000); starte(); await bis('Erlaubnis erkannt', () => js('JSON.parse(PlantDaddyAndroid.status()).updates'), 40);
+    job(); await pause(8000); assert.equal(fassung(), vorher); schritt('Kein Update, solange die App offen ist');
+    sh('input keyevent HOME'); await pause(1500); try { sh(`su 0 kill -9 $(pidof ${PAKET})`); } catch { /* schon beendet */ } await pause(1500);
+    job(); await bis('Neue Fassung installiert', () => fassung() === 99, 60); await bis('Wecker nach Update', () => sh('dumpsys alarm').includes('klingeln'), 30); assert.equal((await (async () => { starte(); await seite('Ada', 60); return daten(); })()).pflanzen.length, 6); assert.equal(await js('PlantDaddyAndroid.version()'), 99); schritt('Neue Fassung installiert sich von selbst, Pflanzen und Wecker bleiben');
+  }
   // Ohne Internet
   adb('reverse', '--remove-all'); server.close(); server.closeAllConnections(); starte(); await bis('App bereit', () => js(`Boolean(document.querySelector('#inhalt h1'))`), 60); await js(`location.hash = '#pflanzen'`); await seite('Ada'); foto('offline'); schritt('Läuft ohne Internet');
   console.log('Gerätetest ok'); process.exit(0);

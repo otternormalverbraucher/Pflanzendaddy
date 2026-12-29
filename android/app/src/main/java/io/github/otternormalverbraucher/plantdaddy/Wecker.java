@@ -43,6 +43,7 @@ public final class Wecker extends BroadcastReceiver {
       List<String> teile = u.getPathSegments();
       mitPlan(c, (p) -> p.tippen(teile.get(0), teile.get(1), u.getQuery() == null ? "" : u.getQuery(), jetzt())); Hauptfenster.getippt(); return;
     }
+    if (was.equals(Intent.ACTION_MY_PACKAGE_REPLACED)) { Update.aufraeumen(c); Update.planen(c, false); }
     mitPlan(c, (p) -> p.klingeln(jetzt())); // Wecker, Neustart, Zeitumstellung
   }
 
