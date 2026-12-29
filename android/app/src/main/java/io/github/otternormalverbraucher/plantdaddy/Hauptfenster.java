@@ -44,6 +44,7 @@ public final class Hauptfenster extends Activity {
   static final String HEUTE = "heute";
   private static final int DATEI = 1, SICHERN = 2, ERLAUBNIS = 3;
   private static WeakReference<Hauptfenster> offen = new WeakReference<>(null);
+  private static boolean vorn;
   private WebView web;
   private ValueCallback<Uri[]> auswahl;
   private Uri kamerabild;
@@ -70,11 +71,13 @@ public final class Hauptfenster extends Activity {
   }
   @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("zuSichern", zuSichern); }
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (HEUTE.equals(i.getAction())) melden("heute"); }
-  @Override protected void onResume() { super.onResume(); web.onResume(); melden("sichtbar"); }
-  @Override protected void onPause() { web.onPause(); super.onPause(); }
+  @Override protected void onResume() { super.onResume(); vorn = true; web.onResume(); melden("sichtbar"); }
+  @Override protected void onPause() { vorn = false; web.onPause(); super.onPause(); }
   @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
   @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
 
+  /** Ein Knopf in einer Mitteilung wurde getippt. Unsichtbar wartet die Web-App bis zum nächsten Öffnen, sonst wäre „Rückgängig“ sofort wieder weg. */
+  static void getippt() { if (vorn) melden("antwort"); }
   /** Sagt der Web-App Bescheid, falls sie offen ist. */
   static void melden(String was) {
     Hauptfenster f = offen.get();

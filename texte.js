@@ -33,7 +33,24 @@ export function bisHeiligabend(tag) {
 }
 /** Eigene Nachsätze je Theme. Fehlt eines, gelten die normalen Sprüche. */
 const SATZ = { noel: { froh: ['Sleigh! Alle sind versorgt', bisHeiligabend], bestimmt: 'Erst gießen, dann Geschenke.', nervoes: 'Daddy friert. Wo ist die Gießkanne?', panisch: 'Weihnachten ist in Gefahr!' }, brat: { froh: ['alle sind hydrated', 'ab in den club.'], bestimmt: 'kurz gießen, dann club.', nervoes: 'äh. wer hat die gießkanne?', panisch: 'musik aus! licht an!' } };
+/** Theme „Dom-Top-Daddy“: Befehlston, aber nie ein Vorwurf. Und wer liefert, ist ein Good Boy. */
+const LOB = [['Good Boy.', 'Alle versorgt. Genau so will ich das sehen.'], ['Brav.', 'Alle versorgt. Daddy ist zufrieden.'], ['So ist es recht.', 'Alle versorgt. Good Boy.']];
+const DOM = {
+  gegossen: [(n) => `Good Boy. ${n} ist versorgt`, (n) => `${n} hat getrunken. Brav`, (n) => `Sauber gemacht. ${n} ist zufrieden, Daddy auch`],
+  alle: [(n) => `${n} auf einmal. Good Boy`, (n) => `Alle ${n} versorgt. So gefällt mir das`],
+  geduengt: [(n) => `${n} hat gegessen. Good Boy`, (n) => `Gut gefüttert. ${n} wird stark`],
+};
+export const anrede = (thema) => (thema === 'domtop' ? 'Boy' : 'Honey');
+export const sprueche = (thema) => (thema === 'domtop' ? DOM : { gegossen: GEGOSSEN, alle: ALLE_GEGOSSEN, geduengt: GEDUENGT });
+function befehl(laune, durstig, hungrig, tag) {
+  if (laune === 'froh') return tagesspruch(LOB, tag);
+  const n = durstig || hungrig, zahl = ['', 'Eine', 'Zwei', 'Drei', 'Vier', 'Fünf'][n] || n;
+  if (laune === 'panisch') return ['Antreten. Sofort.', `${zahl} ${n === 1 ? 'hat' : 'haben'} Durst. Hol die Gießkanne.`];
+  if (laune === 'nervoes') return ['Ich warte.', `${zahl} ${n === 1 ? 'hat' : 'haben'} Durst. Beweg dich.`];
+  return [durstig ? 'Gießen. Jetzt.' : 'Düngen. Jetzt.', `${zahl} ${n === 1 ? 'wartet' : 'warten'}. Daddy fragt nicht zweimal.`];
+}
 export function blase(laune, durstig, hungrig, tag, thema) {
+  if (thema === 'domtop') return befehl(laune, durstig, hungrig, tag);
   const eigen = SATZ[thema]?.[laune];
   if (eigen) return laune === 'froh' ? [eigen[0], typeof eigen[1] === 'function' ? eigen[1](tag) : eigen[1]] : [blase(laune, durstig, hungrig, tag)[0], eigen];
   if (laune === 'froh') return tagesspruch(ALLES_ERLEDIGT, tag);
@@ -44,6 +61,7 @@ export function blase(laune, durstig, hungrig, tag, thema) {
 
 /** Daddy im Urlaub. zurueck = der Rückkehrtag ist da. */
 export function urlaubsblase(zurueck, bis, thema) {
+  if (thema === 'domtop') return zurueck ? ['Da bist du ja.', 'Schauen wir nach den Pflanzen.'] : ['Rührt euch.', `Bis ${bis} hat auch Daddy frei.`];
   if (thema === 'noel') return zurueck ? ['Zurück im Schnee', 'Schauen wir nach den Divas.'] : ['Daddy taut auf', `Bis ${bis} wird nur gechillt.`];
   if (zurueck) return thema === 'brat' ? ['zurück aus dem club', 'wer lebt noch?'] : ['Welcome back, Honey!', 'Schauen wir nach den Divas.'];
   return thema === 'brat' ? ['daddy ist offline', `bis ${bis}.`] : ['Daddy macht Urlaub', `Bis ${bis} wird nur gechillt.`];
@@ -60,8 +78,14 @@ export function spruch(liste, name) {
 export const tagesspruch = (liste, tag) => liste[Math.floor(Date.parse(tag) / 864e5) % liste.length];
 
 /** Text einer Mitteilung. Beim Nachhaken immer nur ein kleiner nächster Schritt, nie ein Vorwurf. */
-export function mitteilungstext({ art, giessen, duengen }, name, zimmer) {
+export function mitteilungstext({ art, giessen, duengen }, name, zimmer, thema) {
   const g = giessen.length, d = duengen.length, n = g + d, eine = giessen[0] || duengen[0], wo = zimmer(eine);
+  if (thema === 'domtop') {
+    const hat = (l, was) => (l.length === 1 ? `${name(l[0])} hat ${was}` : `${l.length} Pflanzen haben ${was}`), t = huellentexte(thema);
+    if (art === 'haupt') return `${[g && hat(giessen, 'Durst'), d && hat(duengen, 'Hunger')].filter(Boolean).join(', ')}. Kümmer dich`;
+    const vorlage = art === 'vorabend' ? (n === 1 ? t.vorabend : t.vorabendViele) : art === 'kanne' ? (g ? t.kanne : t.duenger) : art === 'eine' ? t.eine : art === 'timer' ? t.timer : t.letzte;
+    return vorlage.replace('{name}', name(eine)).replace('{n}', n);
+  }
   const teil = (l, wort) => (l.length === 1 ? `${name(l[0])} ist ${wort}` : `${l.length} Divas sind ${wort}`);
   if (art === 'haupt') return [g && teil(giessen, 'thirsty'), d && teil(duengen, 'hungry')].filter(Boolean).join(', ');
   if (art === 'vorabend') return `Morgen ${n === 1 ? `braucht dich ${name(eine)}` : `brauchen dich ${n} Divas`}`;
@@ -72,7 +96,7 @@ export function mitteilungstext({ art, giessen, duengen }, name, zimmer) {
 }
 
 /** Vorlagen für die Android-Mitteilungen. {name} und {n} setzt Plan.java ein, deshalb gelten neue Texte ohne neue APK. k… sind Knöpfe, Android zeigt höchstens drei. */
-export const HUELLENTEXTE = {
+const HUELLENTEXTE = {
   durst: '{name} ist thirsty', hunger: '{name} ist hungry', beides: '{name} ist thirsty und hungry',
   vieleDurst: '{n} Divas sind thirsty', vieleHunger: '{n} Divas sind hungry', viele: '{n} Divas brauchen dich', nurDuengen: 'nur düngen',
   vorabend: 'Morgen braucht dich {name}', vorabendViele: 'Morgen brauchen dich {n} Divas',
@@ -81,3 +105,12 @@ export const HUELLENTEXTE = {
   auffrischen: 'Schau mal wieder rein', auffrischenText: 'Öffne Plant Daddy einmal, dann kann ich genauer weiterplanen.',
   kBeides: 'Beides erledigt', kAlles: 'Alles erledigt', kAlleGegossen: 'Alle gegossen', kAlleGeduengt: 'Alle gedüngt', kSpaeter: 'In 3 Std.', kMorgen: 'Morgen früh', kEinzeln: 'Einzeln zeigen', kZurueck: 'Rückgängig',
 };
+const DOMTEXTE = {
+  durst: '{name} hat Durst. Kümmer dich', hunger: '{name} hat Hunger. Kümmer dich', beides: '{name} hat Durst und Hunger. Kümmer dich',
+  vieleDurst: '{n} Pflanzen haben Durst. Kümmer dich', vieleHunger: '{n} Pflanzen haben Hunger. Kümmer dich', viele: '{n} Pflanzen warten. Kümmer dich',
+  vorabend: 'Morgen ist {name} dran. Sei bereit', vorabendViele: 'Morgen sind {n} Pflanzen dran. Sei bereit',
+  kanne: 'Gießkanne füllen. Nur das. Los', duenger: 'Dünger rausstellen. Nur das. Los', nurEine: 'Es ist nur eine. Das schaffst du', eine: 'Fang mit {name} an. Los', timer: 'Timer auf 5 Minuten. Los', letzte: 'Letzte Runde. Danach hast du frei',
+  fertig: '{name} ist versorgt. Good Boy', fertigViele: 'Alle {n} versorgt. Good Boy', feucht: '{name} darf warten. Ich melde mich {wann}', spaeter: '{name} darf warten. Ich melde mich {wann}', spaeterViele: 'Ich melde mich {wann}. Sei bereit',
+  auffrischen: 'Zeig dich mal wieder',
+};
+export const huellentexte = (thema) => (thema === 'domtop' ? { ...HUELLENTEXTE, ...DOMTEXTE } : HUELLENTEXTE);

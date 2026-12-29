@@ -1,6 +1,6 @@
 import * as k from './kern.js';
 import { GRUPPEN } from './arten.js';
-import { ALLE_GEGOSSEN, GEGOSSEN, GEDUENGT, blase, HUELLENTEXTE, mitteilungstext, spruch, urlaubsblase } from './texte.js';
+import { anrede, blase, huellentexte, mitteilungstext, spruch, sprueche, urlaubsblase } from './texte.js';
 import { THEMEN, gueltig, themaAnwenden } from './themen.js';
 import { mengentext, alsPdf, seiten, wo } from './liste.js';
 import { cocktail, daddy, farbe, ic, lichterkette, party, pflanzenbild, rahmenbild, regen, RUHE, strobo, stroboAus, wachszweig } from './zeichnung.js';
@@ -44,7 +44,7 @@ const urlaube = () => daten.urlaube.filter((u) => !u.fertig);
 const urlaub = () => urlaube()[0];
 const VORRAT = huelle ? 90 : 28;
 const planen = () => k.mitteilungen(daten.pflanzen, einst(), new Date(), urlaube(), VORRAT);
-const satz = (m) => mitteilungstext(m, k.pflanzenname, (p) => p.ort || '');
+const satz = (m) => mitteilungstext(m, k.pflanzenname, (p) => p.ort || '', daten.thema);
 const alsZeile = (m) => `${k.MARKE} ${satz(m).replace(/[|\r\n]+/g, ' ').trim()}|${m.zeit}`;
 /** Android erinnert selbst und rechnet auch bei geschlossener App weiter. Dafür bekommt es nach jeder Änderung alle offenen Termine und,
  * je möglichem Tag des Erledigens, den Abstand zum nächsten Mal (Gießen wochenweise, das genügt und spart Zeit). Gegenstück: Plan.java */
@@ -63,7 +63,7 @@ function huellenpflanze(p, e) {
 function planAbgeben() {
   if (!huelle?.aufgaben) return;
   const e = einst();
-  huelle.aufgaben(JSON.stringify({ stand: heute(), uhrzeit: e.uhrzeit, runden: k.zeitplan(e.uhrzeit, e.adhs), urlaube: urlaube().map(({ von, bis }) => ({ von, bis })), texte: HUELLENTEXTE, pflanzen: mitteilungGewollt() ? daten.pflanzen.map((p) => huellenpflanze(p, e)) : [] }));
+  huelle.aufgaben(JSON.stringify({ stand: heute(), uhrzeit: e.uhrzeit, runden: k.zeitplan(e.uhrzeit, e.adhs), urlaube: urlaube().map(({ von, bis }) => ({ von, bis })), texte: huellentexte(daten.thema), pflanzen: mitteilungGewollt() ? daten.pflanzen.map((p) => huellenpflanze(p, e)) : [] }));
 }
 /** Übernimmt, was in Android-Mitteilungen angetippt wurde. Die Nummer wird mitgespeichert, damit nichts doppelt zählt. */
 async function antwortenHolen() {
@@ -122,8 +122,8 @@ const knopfFuer = (a) => `<button class="giess" data-tu="erledigt" data-id="${a.
 
 function wann(tag, art) {
   const n = k.abstandTage(heute(), tag), lust = art === 'duengen' ? 'hungry' : 'thirsty';
-  if (n < -1) return `Seit ${-n} Tagen ${lust}, Honey`;
-  if (n === -1) return `Seit gestern ${lust}, Honey`;
+  if (n < -1) return `Seit ${-n} Tagen ${lust}, ${anrede(daten.thema)}`;
+  if (n === -1) return `Seit gestern ${lust}, ${anrede(daten.thema)}`;
   if (n === 0) return 'Heute';
   if (n === 1) return 'Morgen';
   if (n < 7) return `In ${n} Tagen`;
@@ -217,7 +217,7 @@ function monatsblatt() {
 function tagesblatt(termine) {
   const t = heute(), l = termine.get(kalTag) || [], u = daten.urlaube.find((x) => kalTag >= x.von && kalTag <= x.bis);
   const wannTag = kalTag === t ? 'Heute' : new Date(`${kalTag}T12:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-  const leer = u && kalTag > u.von && kalTag < u.bis ? 'Alle Termine pausieren.' : kalTag < t ? 'Nichts eingetragen.' : 'Nichts zu tun. Gönn dir, Honey.';
+  const leer = u && kalTag > u.von && kalTag < u.bis ? 'Alle Termine pausieren.' : kalTag < t ? 'Nichts eingetragen.' : `Nichts zu tun. Gönn dir, ${anrede(daten.thema)}.`;
   return `<h2>${wannTag}</h2>${u ? `<a class="hinweis reisezeile" href="#reise/${u.id}">${ic('koffer')}<span>${h(reisename(u))}: ${kalTag === u.von ? 'Abreise' : kalTag === u.bis ? 'Rückkehr' : `bis ${datum(u.bis)}`}</span></a>` : ''}
     ${l.length ? `<ul class="durst tagesliste">${l.map((x) => `<li><a class="feld ${ton(x.p)}" href="#pflanze/${x.p.id}" tabindex="-1" aria-hidden="true">${x.p.vorschau ? `<img class="foto" src="${h(x.p.vorschau)}" alt="">` : pflanzenbild(gruppe(x.p), x.p.id)}</a><a class="wer" href="#pflanze/${x.p.id}"><b>${h(k.pflanzenname(x.p))}</b><span>${x.erledigt ? getan(x.p, x.art) : aufgabentitel(x.p, x.art)}</span>${x.p.ort ? `<small>${h(x.p.ort)}</small>` : ''}</a>${kalTag === t && !x.erledigt ? '' : `<span class="marke-art ${x.art}">${ic(x.erledigt ? 'haken' : x.art === 'giessen' ? 'tropfen' : 'essen')}</span>`}</li>`).join('')}</ul>${kalTag === t && l.some((x) => !x.erledigt) ? '<a class="zweit abstand" href="#heute">Auf „Heute“ abhaken</a>' : ''}` : `<p>${leer}</p>`}
     ${kalTag > t && l.length ? '<p class="tipp">Voraussichtlich. Die Termine zählen ab dem Tag, an dem du wirklich gießt.</p>' : ''}`;
@@ -236,7 +236,7 @@ function mitteilungsstatus() {
 }
 /** Android: eine Mitteilung je Pflanze, ab sechs gesammelt, mit denselben Knöpfen wie in Plan.java. */
 function huellenvorschau(l) {
-  const haupt = l.find((m) => m.art === 'haupt') || l[0], alle = [...new Set([...haupt.giessen, ...haupt.duengen])], t = HUELLENTEXTE, satzMit = (x, p) => x.replace('{name}', k.pflanzenname(p)).replace('{n}', alle.length);
+  const haupt = l.find((m) => m.art === 'haupt') || l[0], alle = [...new Set([...haupt.giessen, ...haupt.duengen])], t = huellentexte(daten.thema), satzMit = (x, p) => x.replace('{name}', k.pflanzenname(p)).replace('{n}', alle.length);
   const zettel = (titel, text, knoepfe) => `<div class="zettel"><span aria-hidden="true">🪴</span><p>${h(titel)}${text ? `<small>${h(text)}</small>` : ''}<span class="tasten" aria-hidden="true">${knoepfe.map((x) => `<i>${x}</i>`).join('')}</span></p></div>`;
   const spaet = l.find((m) => m.art === 'haupt')?.zeit.slice(11) > '18:00' ? t.kMorgen : t.kSpaeter;
   const einzeln = (p) => { const g = haupt.giessen.includes(p), d = haupt.duengen.includes(p), w = huellenworte(p); return zettel(satzMit(g && d ? t.beides : g ? t.durst : t.hunger, p), g ? huellenpflanze(p, einst()).menge : '', g && d ? [t.kBeides, w.nur, spaet] : g ? [w.giessen, spaet, w.feucht] : ['Gedüngt', spaet]); };
@@ -313,7 +313,7 @@ const ansichten = {
   neu() {
     neu ??= { foto: null, treffer: null, fehler: '', sucht: false, hand: false, wahl: null, spitzname: '', ort: '', platz: '', standort: 'drinnen', pflege: {}, gegossen: false };
     const foto = neu.foto ? `<img class="neufoto" src="${neu.foto}" alt="Foto deiner Pflanze">` : '';
-    if (neu.sucht) return seite(`<div class="mitte"><h1>Moment, Honey</h1>${wachszweig}<p role="status">Pflanze wird erkannt …</p></div>`);
+    if (neu.sucht) return seite(`<div class="mitte"><h1>Moment, ${anrede(daten.thema)}</h1>${wachszweig}<p role="status">Pflanze wird erkannt …</p></div>`);
     if (neu.wahl) return seite(`${kopf('Fast fertig', 'neu-abbrechen')}${foto || `<div class="neubild ton-0">${pflanzenbild(gruppe(neu.wahl))}</div>`}
       <p><b>${h(neu.wahl.deutsch)}</b>${neu.wahl.art !== neu.wahl.deutsch ? `<br><i>${h(neu.wahl.art)}</i>` : ''}</p>
       <div class="stapel"><label class="feldname">Spitzname (optional)<input id="neu-spitzname" value="${h(neu.spitzname)}" maxlength="60"></label>
@@ -579,7 +579,8 @@ async function abhaken(pflanzen, art) {
   // Gespeichert ist es schon, ab hier nur noch Bewegung.
   const adresse = location.hash;
   for (const b of knoepfe) { b.innerHTML = ic('haken'); const karte = b.closest('[data-karte]'); regen(karte ? karte.querySelector('.feld') : inhalt.querySelector('.gross'), art); }
-  sagen(pflanzen.length > 1 ? spruch(ALLE_GEGOSSEN, pflanzen.length) : spruch(art === 'giessen' ? GEGOSSEN : GEDUENGT, k.pflanzenname(pflanzen[0])), 'Ups, zurück', async () => { zurueck(); await sichern(); zeigen(); });
+  const worte = sprueche(daten.thema);
+  sagen(pflanzen.length > 1 ? spruch(worte.alle, pflanzen.length) : spruch(art === 'giessen' ? worte.gegossen : worte.geduengt, k.pflanzenname(pflanzen[0])), 'Ups, zurück', async () => { zurueck(); await sichern(); zeigen(); });
   const fertig = async () => {
     if (location.hash !== adresse) return;
     await zeigen();
@@ -629,7 +630,7 @@ const tun = {
     daten.urlaube.push({ ...u, name: (u.name || '').trim(), id: `u${crypto.getRandomValues(new Uint32Array(1))[0].toString(36)}` }); ordnen();
     entwurf = null; await sichern();
     kalTag = u.von; kalMonat = u.von.slice(0, 7);
-    sagen('Urlaub ist eingetragen. Gönn dir, Honey!'); gehe('kalender');
+    sagen(`Urlaub ist eingetragen. Gönn dir, ${anrede(daten.thema)}!`); gehe('kalender');
   },
   /** Vom laufenden oder beendeten Urlaub zurück. Der Eintrag bleibt im Kalender. */
   async urlaubAus() { const u = urlaub(); if (u.bis > heute()) u.bis = heute() > u.von ? heute() : k.plus(u.von, 1); u.fertig = true; await sichern(); gehe('heute'); },

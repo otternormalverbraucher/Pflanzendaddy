@@ -24,6 +24,12 @@
  --gruen:#3fae72;--pink:#f04a5d;--terra:#fffdfb;--gelb:#f5c451;--rot:#e02440;--flocke:#7fc3e4;
  --ton-0:#ffd3d6;--ton-1:#fbe2ab;--ton-2:#cfeadb;--ton-3:#d8ebf6;
  --haut:#ffe2c8;--held-froh:#ee4056;--held-bestimmt:#f5c451;--held-nervoes:#bfe3f2;--held-panisch:#4fae7e;--held-urlaub:#8fd6ea}
+[data-thema=domtop]{color-scheme:dark;
+ --grund:#0c0b0d;--karte:#19171b;--ink:#f4f1ee;--leise:#b3acb0;--linie:#37323a;--rand:#8f8b94;--spaet:#ff7a74;
+ --tief:#d0142c;--auf-tief:#fff;--strich:#050505;--auf-ton:#f4f1ee;
+ --gruen:#4f9a5c;--pink:#d0142c;--terra:#d0142c;--gelb:#b9bdc5;
+ --ton-0:#2a1014;--ton-1:#242126;--ton-2:#1d1b20;--ton-3:#2b272d;
+ --haut:#ffe2c8;--held-froh:#430a15;--held-bestimmt:#3a0a14;--held-nervoes:#2f0a12;--held-panisch:#4d0813;--held-urlaub:#430a15}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--grund);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--grund);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;transition:background .3s,color .3s}
@@ -225,6 +231,49 @@ dialog{width:min(360px,calc(100vw - 32px));border:3px solid var(--rand);border-r
  & #leiste{box-shadow:inset 0 3px 0 var(--gelb)}
 }
 @keyframes schnee{to{transform:translateY(260px)}}
+/* Theme „Dom-Top-Daddy“: Lack, Leder, Chrom */
+.stempel{position:absolute;left:50%;top:36%;font:700 clamp(58px,19vw,84px)/.88 "Archivo Narrow","Arial Narrow",Arial,sans-serif;text-transform:uppercase;text-align:center;width:min-content;color:#fff;background:#b00d24;border:4px solid #fff;outline:4px solid #050505;border-radius:10px;padding:16px 22px;box-shadow:0 12px 40px #000c;animation:stempel 2.600s ease-out both}
+@keyframes stempel{0%{transform:translate(-50%,-50%) rotate(-14deg) scale(3.2);opacity:0}9%{transform:translate(-50%,-50%) rotate(-7deg) scale(.94);opacity:1}12%{transform:translate(-50%,-50%) rotate(-9deg) scale(1.040)}15%,82%{transform:translate(-50%,-50%) rotate(-8deg);opacity:1}100%{transform:translate(-50%,-50%) rotate(-8deg);opacity:0}}
+:root[data-thema=domtop]{
+ & body{background:#0c0b0d radial-gradient(#1a181c 1.2px,transparent 1.6px) 0 0/9px 9px}
+ & :is(h1,h2,h3,.marke,.wer>b,.bald b,.gitter b,.kacheln b,.stand b,.themen b){font-family:"Archivo Narrow","Arial Narrow",Arial,sans-serif;text-transform:uppercase;font-weight:700;letter-spacing:.04em}
+ & :is(.inhalt h2,.marke,.gross h1){background:linear-gradient(180deg,#fff 0%,#d3d6dc 42%,#8b8f97 52%,#e9ebef 78%,#a5a9b0 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+ & .inhalt .mitfoto h1{text-shadow:none}
+ & .held{--licht:#8b1022;background:radial-gradient(ellipse 85% 75% at 72% 40%,var(--licht),#1a0a0e 78%);border-bottom:0}& :is(.l-froh,.l-urlaub){--licht:#d4142f}& .l-nervoes{--licht:#6d1420}& .l-panisch{--licht:#e0142c}
+ & .held::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 78px,rgb(0 0 0/.38) 78px 81px,rgb(255 255 255/.05) 81px 83px);pointer-events:none}
+ & .held::after{content:"";position:absolute;inset:auto 0 0;height:17px;background:radial-gradient(circle at 12px 8px,#fff 0 1.5px,#c6cad1 2px 4.5px,#565a61 5px 6px,transparent 6.5px) 0 0/24px 17px,linear-gradient(#2b282e,#0b0a0c);border-top:2px solid #000;z-index:3}
+ & .oben{position:relative;z-index:2}& .szene{z-index:1}& .willkommen :is(.marke,.daddy){position:relative}
+ & .blase{background:linear-gradient(160deg,#2c282f,#121014 60%);border:2px solid #000;border-radius:8px;outline:1.5px dashed #a9adb5;outline-offset:-8px;box-shadow:0 6px 16px #000a;padding:22px 18px 18px 20px}
+ & .blase::after{right:-14px;background:#262229;border-color:#000;border-width:2px 2px 0 0;clip-path:polygon(0 0,100% 0,100% 100%)}
+ & .blase h1{letter-spacing:.02em;font-size:clamp(24px,7.900vw,31px);line-height:1}
+ & :is(.durst li,.stand li,.hinweis,.ruhig,.kacheln li,.status,.zettel,.thema){background:linear-gradient(165deg,#2d2930 0,#1a181c 38%,#121013 100%);border:2px solid #000;border-radius:10px;outline:1.5px dashed #7d7983;outline-offset:-7px;box-shadow:inset 0 1px 0 #ffffff30,0 5px 14px #000b;color:var(--ink)}
+ & .durst li,& .thema{padding:16px}& input:checked+.thema{outline:2px solid #e9ebef}
+ & .feld,& .buehne,& .gitter a,& .bald a{border-radius:8px}
+ & :is(.haupt,.giess,.plus){background:linear-gradient(180deg,#e8323f 0,#d0142c 22%,#a90c22 60%,#7a0718 100%);color:#fff;border:2px solid #000;box-shadow:inset 0 2px 1px #ffffff8c,inset 0 -6px 10px #0006,0 4px 12px #000a}
+ & .haupt{border-radius:10px;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+ & :is(.haupt,.giess,.rund):active{transform:translateY(3px);opacity:1;filter:brightness(.8)}
+ & :is(.rund,.bald .giess:not(.voll)){background:linear-gradient(#f2f3f5,#8d9199);color:#0c0b0d;border:2px solid #000}& .giess.voll{background:#f4f1ee;color:#a90c22}
+ & .zweit{border-radius:10px;border-width:2px}& .plus .ic{color:#fff}
+ & #leiste{background:linear-gradient(#29252b,#0f0d10);border-top:2px solid #000;box-shadow:inset 0 1px 0 #ffffff33}
+ & .balken{background:#000}& .balken i{background:linear-gradient(#ff6a6f,#a50d22)}
+ & .daddy{--laub:#4f9a5c}& .l-froh .daddy{--laub:#6cc07a}& .l-nervoes .daddy{--laub:#8f9a4c}& .l-panisch .daddy{--laub:#a07a42}
+ & :is(.l-nervoes,.l-panisch) .g-bestimmt{opacity:1}& :is(.g-nervoes,.g-panisch){opacity:0}
+ & .l-urlaub :is(.kappe,.weste){display:none}
+ & .kappe{transition:transform .5s}& .l-nervoes .kappe{transform:translateY(8px)}& .l-panisch .kappe{transform:translateY(17px)}
+ & .glanz{animation:glanz 3.400s ease-in-out infinite}
+ & .l-bestimmt .rumpf{animation:schnauben 2.800s ease-in-out infinite}& .l-bestimmt .kopf{animation:mustern 5.600s ease-in-out infinite}
+ & .l-nervoes .rumpf{animation:lauern 4.200s ease-in-out infinite}& .l-nervoes .kopf{animation:mustern 4.200s ease-in-out infinite}
+ & .l-panisch .rumpf{animation:stampfen 1.800s ease-in infinite}& .l-panisch .kopf{animation:mustern 3.600s ease-in-out infinite}
+ & .l-froh .rumpf{animation:schnauben 2.400s ease-in-out infinite}& .l-froh .kopf{animation:zustimmen 2.400s ease-in-out infinite}
+ & .rein .blase{animation:aufschlag .38s cubic-bezier(.2,1.500,.5,1)}
+}
+@keyframes glanz{0%,55%,100%{opacity:.35}72%{opacity:1}}
+@keyframes schnauben{0%,100%{transform:none}42%{transform:scale(1.035,1.018)}56%{transform:scale(1.035,1.018)}70%{transform:scale(.995,.99)}}
+@keyframes mustern{0%,18%,100%{transform:none}26%,44%{transform:translateY(12px) rotate(-7deg)}54%,72%{transform:translateY(3px) rotate(6deg)}80%{transform:translateY(16px)}86%{transform:translateY(-5px)}}
+@keyframes lauern{0%,100%{transform:rotate(-2deg) scale(1.010)}50%{transform:translateX(-22px) rotate(2deg) scale(1.040)}}
+@keyframes stampfen{0%,30%,100%{transform:none}14%{transform:translateY(-26px) rotate(1.500deg)}20%{transform:scale(1.020,.975)}50%{transform:translateY(-26px) rotate(-1.500deg)}56%{transform:scale(1.020,.975)}66%{transform:none}}
+@keyframes zustimmen{0%,40%,100%{transform:none}52%{transform:translateY(16px) rotate(3deg)}62%{transform:translateY(-4px)}74%{transform:translateY(13px) rotate(2deg)}84%{transform:none}}
+@keyframes aufschlag{from{transform:scale(1.700) rotate(-5deg);opacity:0}}
 /* Stroboskop, nur nach Einschalten in den Einstellungen */
 #strobokasten{margin-top:12px}#strobokasten p{font-size:15px;margin:0}
 .licht{position:fixed;inset:0;z-index:20;width:100%;background:#000;animation:blitz .1s linear infinite}

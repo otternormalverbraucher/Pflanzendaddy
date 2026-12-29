@@ -42,7 +42,7 @@ public final class Wecker extends BroadcastReceiver {
     if (was.equals(PROBE)) { kanal(c); leiste(c).notify(PROBE, 1, bauer(c, "Hi Honey, es klappt", "").build()); return; }
     if (was.equals(KNOPF) && u != null) { // pflege://knopf/<was>/<Schlüssel>?<Arten>
       List<String> teile = u.getPathSegments();
-      mitPlan(c, (p) -> p.tippen(teile.get(0), teile.get(1), u.getQuery() == null ? "" : u.getQuery(), jetzt())); Hauptfenster.melden("antwort"); return;
+      mitPlan(c, (p) -> p.tippen(teile.get(0), teile.get(1), u.getQuery() == null ? "" : u.getQuery(), jetzt())); Hauptfenster.getippt(); return;
     }
     mitPlan(c, (p) -> p.klingeln(jetzt())); // Wecker, Neustart, Zeitumstellung
   }
