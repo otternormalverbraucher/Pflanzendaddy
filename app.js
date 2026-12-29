@@ -238,7 +238,7 @@ function mitteilungsstatus() {
 function huellenvorschau(l) {
   const haupt = l.find((m) => m.art === 'haupt') || l[0], alle = [...new Set([...haupt.giessen, ...haupt.duengen])], t = huellentexte(daten.thema), satzMit = (x, p) => x.replace('{name}', k.pflanzenname(p)).replace('{n}', alle.length);
   const zettel = (titel, text, knoepfe) => `<div class="zettel"><span aria-hidden="true">🪴</span><p>${h(titel)}${text ? `<small>${h(text)}</small>` : ''}<span class="tasten" aria-hidden="true">${knoepfe.map((x) => `<i>${x}</i>`).join('')}</span></p></div>`;
-  const spaet = l.find((m) => m.art === 'haupt')?.zeit.slice(11) > '18:00' ? t.kMorgen : t.kSpaeter;
+  const spaet = l.find((m) => m.art === 'haupt')?.zeit.slice(11) >= '18:00' ? t.kMorgen : t.kSpaeter;
   const einzeln = (p) => { const g = haupt.giessen.includes(p), d = haupt.duengen.includes(p), w = huellenworte(p); return zettel(satzMit(g && d ? t.beides : g ? t.durst : t.hunger, p), g ? huellenpflanze(p, einst()).menge : '', g && d ? [t.kBeides, w.nur, spaet] : g ? [w.giessen, spaet, w.feucht] : ['Gedüngt', spaet]); };
   const vor = l.find((m) => m.art === 'vorabend'), nach = l.filter((m) => m.art !== 'haupt' && m.art !== 'vorabend');
   return `${vor ? `<p class="tipp">Am Vorabend um ${uhr(vor.zeit.slice(11))} kommt eine kurze Vorwarnung.</p>` : ''}<p class="tipp">${uhr(haupt.zeit.slice(11))}</p>${alle.length > 5 ? zettel(satzMit(haupt.giessen.length ? (haupt.duengen.length ? t.viele : t.vieleDurst) : t.vieleHunger, alle[0]), alle.map(k.pflanzenname).join(', '), [haupt.giessen.length ? (haupt.duengen.length ? t.kAlles : t.kAlleGegossen) : t.kAlleGeduengt, spaet, t.kEinzeln]) : alle.map(einzeln).join('')}

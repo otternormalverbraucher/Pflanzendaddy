@@ -35,6 +35,19 @@ public class PlanTest {
     a = p.tippen("zurueck", "a", "", T + " 09:02"); assertEquals("Na durst", a.zeigen.get(0).titel); assertEquals("[]", p.antworten()); assertEquals(M + " 09:00", p.naechste());
     p.tippen("fertig", "a", "giessen", T + " 09:03"); assertEquals(2, new JSONArray(p.antworten()).getJSONObject(0).getInt("nr")); assertTrue(p.verarbeitet(2).weg.contains("a")); assertTrue(p.tippen("zurueck", "a", "", T + " 09:04").zeigen.isEmpty()); assertEquals("2027-01-15 09:00", p.naechste());
   }
+  /** Der Knopf tut, was auf ihm steht: ab 18 Uhr „Morgen früh“, auch wenn drei Stunden später noch gingen. */
+  @Test public void abendsErstMorgenFrueh() throws Exception {
+    for (String um : new String[]{"18:00", "18:05"}) {
+      Plan p = new Plan("{}"); p.neu(stand("[['haupt','" + um + "']]", "[]", pflanze("a", T, null)).replace("uhrzeit:'09:00'", "uhrzeit:'" + um + "'"), T + " 08:00");
+      Plan.Zettel x = p.klingeln(T + " " + um).zeigen.get(0); assertEquals("Gegossen|Morgen|Noch feucht|", knoepfe(x)); Plan.Knopf k = x.knoepfe.get(1);
+      Plan nachts = new Plan(p.z.toString());
+      assertEquals("Na morgen um 8:00 Uhr", p.tippen(k.was, "a", k.arten, T + " 18:06").zeigen.get(0).titel); assertEquals(M + " 08:00", p.naechste());
+      assertEquals(1, p.klingeln(M + " 08:00").zeigen.size()); assertEquals(M + " " + um, p.naechste());
+      assertEquals("Na um 8:00 Uhr", nachts.tippen(k.was, "a", k.arten, M + " 00:30").zeigen.get(0).titel); assertEquals(M + " 08:00", nachts.naechste());
+    }
+    Plan p = plan(EINFACH, pflanze("a", T, null)); Plan.Knopf k = p.klingeln(T + " 17:59").zeigen.get(0).knoepfe.get(1); assertEquals("3h", k.text);
+    assertEquals("Na um 21:01 Uhr", new Plan(p.z.toString()).tippen(k.was, "a", k.arten, T + " 18:01").zeigen.get(0).titel); assertEquals("Na um 9:00 Uhr", p.tippen(k.was, "a", k.arten, M + " 01:00").zeigen.get(0).titel);
+  }
   @Test public void spaeterUndMorgenFrueh() throws Exception {
     Plan p = plan(STARK, pflanze("a", T, null), pflanze("b", T, null)); p.klingeln(T + " 09:00"); Plan.Anzeige a = p.tippen("spaeter", "a", "", T + " 09:05"); assertEquals("Na um 12:05 Uhr", a.zeigen.get(0).titel);
     a = p.klingeln(T + " 09:15"); assertEquals(1, a.zeigen.size()); assertEquals("Kanne · 200 ml · Bad", a.zeigen.get(0).text); assertEquals("b", a.zeigen.get(0).schluessel);

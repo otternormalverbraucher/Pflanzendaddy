@@ -125,7 +125,7 @@ final class Plan {
   private static Zettel neu(Anzeige a, String schluessel, String titel, String text) { Zettel x = new Zettel(); x.schluessel = schluessel; x.titel = titel; x.text = x.lang = text; a.zeigen.add(x); return x; }
   private static String aufzaehlen(List<JSONObject> l) { StringBuilder s = new StringBuilder(); for (JSONObject p : l) s.append(s.length() == 0 ? "" : ", ").append(p.optString("name")); return s.toString(); }
   private static String kette(String... teile) { StringBuilder s = new StringBuilder(); for (String t : teile) if (!t.isEmpty()) s.append(s.length() == 0 ? "" : " · ").append(t); return s.toString(); }
-  private Knopf pausenknopf(String jetzt) { return new Knopf(wort(jetzt.substring(11).compareTo("18:00") > 0 ? "kMorgen" : "kSpaeter"), "spaeter", ""); }
+  private Knopf pausenknopf(String jetzt) { boolean abend = jetzt.substring(11).compareTo("18:00") >= 0; return new Knopf(wort(abend ? "kMorgen" : "kSpaeter"), "spaeter", abend ? "morgen" : ""); }
   private void bauen(Anzeige a, List<JSONObject> l, String art, String tag, boolean ganzeRunde) throws JSONException {
     JSONObject sichtbar = fach("sichtbar"); String jetzt = z.optString("gezeigtBis"); boolean durst = false, hunger = false;
     for (JSONObject p : l) { durst |= offen(p, "giessen", tag); hunger |= offen(p, "duengen", tag); }
@@ -161,9 +161,11 @@ final class Plan {
     if (was.equals("einzeln")) { z.put("einzeln", t); a.weg.add(schluessel); bauen(a, l, "haupt", t, false); return a; }
     if (was.equals("spaeter")) {
       LocalDateTime n = LocalDateTime.parse(jetzt, FORM).plusHours(3); String uhr = stand().optString("uhrzeit", "09:00"), wann = n.format(FORM); boolean heute = tag(wann).equals(t) && wann.substring(11).compareTo("21:30") <= 0;
-      if (!heute) wann = plus(t, 1) + " " + (uhr.compareTo("12:00") < 0 ? uhr : "08:00");
+      boolean nacht = jetzt.substring(11).compareTo("05:00") < 0; // nach Mitternacht ist „morgen früh“ schon heute
+      if (nacht || arten.equals("morgen")) heute = false;
+      if (!heute) wann = plus(t, nacht ? 0 : 1) + " " + (uhr.compareTo("12:00") < 0 ? uhr : "08:00");
       for (JSONObject p : l) pausen.put(p.optString("id"), wann);
-      String um = (heute ? "um " : "morgen um ") + Integer.parseInt(wann.substring(11, 13)) + ":" + wann.substring(14) + " Uhr";
+      String um = (tag(wann).equals(t) ? "um " : "morgen um ") + Integer.parseInt(wann.substring(11, 13)) + ":" + wann.substring(14) + " Uhr";
       neu(a, schluessel, wort(l.size() == 1 ? "spaeter" : "spaeterViele").replace("{name}", name).replace("{wann}", um), "").weg = 6; return a;
     }
     JSONObject vorher = new JSONObject(); JSONArray g = new JSONArray(), d = new JSONArray(); String neuerTag = "";

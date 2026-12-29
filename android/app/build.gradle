@@ -6,7 +6,7 @@ android {
     applicationId 'io.github.otternormalverbraucher.plantdaddy' // nie ändern, sonst gilt sie als andere App
     minSdk 26
     targetSdk 34
-    versionCode 5
+    versionCode 6
     if (project.hasProperty('nummer')) versionCode project.property('nummer') as int // nur für den Updatetest
     versionName "1.${versionCode}"
   }
