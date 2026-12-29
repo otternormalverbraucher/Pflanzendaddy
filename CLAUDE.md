@@ -24,7 +24,7 @@ Private Pflanzenpflege-App, deutsch. Web-App fürs iPhone, dazu eine eigene Andr
 ## Ton und Themes
 - Locker, queer, warm: Divas, Honey, thirsty, Slay. Fehler, Sicherung und Pflegeangaben bleiben sachlich. Nie Vorwürfe. Einzahl und Mehrzahl beachten.
 - Keine Gedankenstriche in Texten.
-- Themes: `standard`, `dunkel`, `noel` (Christmas Diva), `domtop` (Dom-Top-Daddy: Leder, Befehlston, „Good Boy“, schmaler Jockstrap statt Hose), `puppy` (Puppy Modus: Maske, Halsband, zwölf Farben in `themen.js`, „Good Pup“), `brat` (Stroboskop nur nach Einschalten, 2 Sekunden).
+- Themes: `standard`, `dunkel`, `noel` (Christmas Diva), `domtop` (Dom-Top-Daddy: Leder, Befehlston, „Good Boy“, schmaler Jockstrap statt Hose), `puppy` (Puppy Modus: Maske, Halsband, zwölf Farben in `themen.js`, „Good Pup“), `brat` (Brat Summer: Stroboskop nur nach Einschalten, 2 Sekunden).
 - Anrede wählbar (`ANREDEN` in `texte.js`): Daddy, Diva, Icon (nonbinär) oder Name. Voreinstellung Daddy. Bei „Diva“ heißen die Pflanzen Girls (`DIVEN`). Neue Texte nie mit fester Anrede schreiben. Die Figur heißt immer Daddy.
 - Daddy hält die Pflanze immer vor den Schritt, nichts Explizites. Keine echten Namen, Fotos, Songtexte oder fremden Werke.
 
