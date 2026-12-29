@@ -1,0 +1,43 @@
+# Plant Daddy: Merkdatei für Claude
+
+Private Pflanzenpflege-App, deutsch. Web-App fürs iPhone, dazu eine eigene Android-Hülle. Technik steht in `README.md`, hier stehen Regeln und Entscheidungen. Neue Entscheidungen hier ergänzen. Das Repository ist öffentlich: nichts Persönliches, keine Schlüssel oder Passwörter hineinschreiben.
+
+## Zusammenarbeit
+- Antworten auf Deutsch, kurz, ohne Fachbegriffe. Anleitungen nummeriert und nur am Handy machbar, es gibt keinen Computer.
+- Selbstständig arbeiten, testen, committen und direkt auf `main` pushen. Keine Pull Requests ohne Auftrag.
+- Nur fragen bei Geld, Konten oder schwer Umkehrbarem. Ideen gern hinterfragen und sinnvoll ergänzen.
+- Ehrlich sagen, was nicht getestet ist. Bei sichtbaren Änderungen ein Bild schicken.
+
+## Nie ändern
+- Internes Kennwort `pflanzendaddy` (Datenbank, Sicherung, Lagername), die Adresse `https://otternormalverbraucher.github.io/Pflanzendaddy/`, die Android-Kennung `io.github.otternormalverbraucher.plantdaddy` und den Fingerabdruck in `android/zertifikat.sha256`. Sonst gehen Daten oder Updates verloren.
+- Updates dürfen keine Daten löschen. Alte Einträge und Sicherungen müssen lesbar bleiben (Beispiel: `orteOrdnen` in `kern.js`).
+
+## Entschieden
+- Kein Google Tasks, kein bezahltes Apple-Konto, kein Server, keine Auswertung. Daten bleiben auf dem Gerät, nur Erkennungsfotos gehen an Pl@ntNet.
+- iPhone erinnert über den Kurzbefehl „Plant Daddy“ und „Erinnerungen“. Android erinnert selbst.
+- Android-Mitteilungen: bis 5 Pflanzen je eine eigene, ab 6 gesammelt; alles in der Mitteilung bedienbar; „In 3 Std.“ heißt ab 18 Uhr „Morgen früh“; ohne Antwort täglich wieder; ADHS-Modus hakt nach und stapelt nicht.
+- Gießmengen liegen bewusst niedrig, auf dem Niveau üblicher Ratgeber. Nicht wieder anheben. Fünf Topfgrößen.
+- Giftigkeit ist auf Wunsch komplett entfernt. Keine Töne.
+- Drinnen Zimmer und Ort, draußen nur Ort.
+- Logo: nur Daddy, ohne Schrift, nirgends beschnitten. Neue Bilder brauchen neue Dateinamen, sonst bleibt das alte im Zwischenspeicher.
+
+## Ton und Themes
+- Locker, queer, warm: Divas, Honey, thirsty, Slay. Fehler, Sicherung und Pflegeangaben bleiben sachlich. Nie Vorwürfe. Einzahl und Mehrzahl beachten.
+- Keine Gedankenstriche in Texten.
+- Themes: `standard`, `dunkel`, `noel` (Christmas Diva), `domtop` (Dom-Top-Daddy: Leder, Befehlston, „Good Boy“, schmaler Jockstrap statt Hose), `brat` (Stroboskop nur nach Einschalten, 2 Sekunden).
+- Daddy hält die Pflanze immer vor den Schritt, nichts Explizites. Keine echten Namen, Fotos, Songtexte oder fremden Werke.
+
+## Ablauf bei Änderungen
+1. Ändern. Bei jeder Änderung an der Web-App den Lagernamen in `sw.js` hochzählen, neue Dateien dort eintragen.
+2. `bash werkzeug/alles.sh` muss `ALLES_OK` melden.
+3. Pushen, dann prüfen, dass die Live-Dateien stimmen.
+4. Nur wenn sich etwas unter `android/app` ändert: `versionCode` erhöhen und pushen. GitHub prüft auf einem Emulator und veröffentlicht. Erst wenn das Release da ist, `android/aktuell.json` auf dieselbe Nummer setzen, dann holen sich die Handys die Fassung selbst.
+- Texte der Android-Mitteilungen stehen in `texte.js` und brauchen keine neue APK.
+- Das Signier-Passwort liegt nur als GitHub-Secret `SIGNIER_PASSWORT` vor. Nie danach fragen oder es ausgeben.
+
+## Nicht auf echten Geräten geprüft
+Android: Teilen und Sicherung speichern, Kamera. iPhone: Einrichtung des Kurzbefehls.
+
+## Offen
+- Angebot: Datenschutzseite unter „Mehr“.
+- `targetSdk` gelegentlich anheben, sonst fragt Android bei Updates wieder nach.
