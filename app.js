@@ -830,7 +830,7 @@ if (huelle) addEventListener('plantdaddy', abgefangen(async ({ detail }) => {
   if (detail === 'heute' && !neu) return gehe('heute');
   if (neu || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
   if (neues && /^(#heute|#kalender|#pflanze.*)?$/.test(location.hash)) return zeigen();
-  if (location.hash === '#einstellungen' && detail === 'sichtbar' && huelle.version() > 3) await zeigen();
+  if (location.hash === '#einstellungen' && detail === 'sichtbar' && huelle.version() > 3) { if (huellenstatus().updates) meldung.hidden = true; await zeigen(); }
   if (location.hash === '#mitteilungen') { await zeigen(); if (detail === 'erlaubnis' && mitteilungGewollt()) mitteilungAn() ? tun.testen('Läuft. ') : huelle.einstellungen('mitteilungen'); }
 }));
 document.addEventListener('visibilitychange', () => {

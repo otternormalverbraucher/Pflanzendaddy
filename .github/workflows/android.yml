@@ -21,7 +21,7 @@ jobs:
         working-directory: android
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm && mkdir bilder-test
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        with: { api-level: 35, target: google_apis, arch: x86_64, profile: pixel_6, disable-animations: true, script: node android/geraetetest.cjs android/app/build/outputs/apk/debug/app-debug.apk bilder-test ${{ runner.temp }}/neu.apk }
+        with: { api-level: 35, target: google_apis, arch: x86_64, profile: pixel_6, disable-animations: true, script: 'node android/geraetetest.cjs android/app/build/outputs/apk/debug/app-debug.apk bilder-test "$RUNNER_TEMP/neu.apk"' }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: bilder, path: bilder-test, retention-days: 3 }
