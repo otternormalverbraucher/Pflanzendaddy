@@ -96,7 +96,7 @@ export async function seiten(pflanzen, u, plan) {
     let py = y;
     py += name(p, R + 156, py, 34, B - 2 * R - 156, 1);
     py += schreibe(p.spitzname ? `${p.deutsch}, ${wo(p)}` : wo(p), R + 156, py, { px: 26, ton: F.leise, breite: B - 2 * R - 156, max: 1 }) + 4;
-    py += schreibe(g.wasser + (p.standort === 'draussen' ? ' Nach starkem Regen auslassen.' : ''), R + 156, py, { px: 28, breite: B - 2 * R - 156, max: 3 });
+    py += schreibe(k.tank(p) ? 'Topf mit Wassertank: Erst auffüllen, wenn die Anzeige auf Minimum steht.' : g.wasser + (p.standort === 'draussen' ? ' Nach starkem Regen auslassen.' : ''), R + 156, py, { px: 28, breite: B - 2 * R - 156, max: 3 });
     y = Math.max(y + 130, py) + 26;
   }
   const nicht = pflanzen.filter((p) => !dran.includes(p)).sort(nachZimmer);

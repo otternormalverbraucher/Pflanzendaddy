@@ -27,14 +27,14 @@ export function winteranteil(m) {
 }
 
 /** Nächster Termin ab dem tatsächlichen Erledigungstag, null = nie. */
-export function naechsterTermin(art, erledigt, gruppe, standort) {
+export function naechsterTermin(art, erledigt, gruppe, standort, faktor = () => 1) {
   const g = GRUPPEN[gruppe];
   if (art === 'duengen') return g.duengenTage ? inDuengezeit(plus(erledigt, g.duengenTage), g) : null;
   const [sommer, winter] = g[standort];
   let tag = erledigt;
   // Tagesweise aufsummieren: So wirkt ein Jahreszeitenwechsel auch mitten im Abstand.
   for (let fortschritt = 0, i = 0; fortschritt < 1 - 1e-9 && i < 400; i++) {
-    fortschritt += 1 / (sommer + (winter - sommer) * winteranteil(monat(tag)));
+    fortschritt += 1 / ((sommer + (winter - sommer) * winteranteil(monat(tag))) * faktor(monat(tag)));
     tag = plus(tag, 1);
   }
   return tag;
@@ -101,15 +101,92 @@ export function suche(text, limit = 8) {
     .sort((a, b) => rang(a) - rang(b) || a.deutsch.localeCompare(b.deutsch, 'de')).slice(0, limit);
 }
 
+// ---------- Eigene Angaben ----------
+/** Was man je Pflanze angeben kann. Zahlen: Einfluss auf den Gießabstand, unter 1 heißt öfter. Vorsichtige Schätzwerte. */
+export const PFLEGE = {
+  licht: { name: 'Licht', wahl: { sonnig: ['Sonnig', 0.75], hell: ['Hell', 1], halbschattig: ['Halbschattig', 1.15], schattig: ['Schattig', 1.3] } },
+  topf: { name: 'Topf', wahl: { loch: ['Mit Abflussloch', 1], ohne: ['Ohne Abflussloch', 1.1], selbst: ['Selbstbewässernd', 1] } },
+  material: { name: 'Topfmaterial', wahl: { ton: ['Ton, unglasiert', 0.8], dicht: ['Kunststoff, Keramik', 1] } },
+  groesse: { name: 'Topfgröße', wahl: { klein: ['Klein, bis 12 cm', 0.8], mittel: ['Mittel', 1], gross: ['Groß, ab 20 cm', 1.25] } },
+  substrat: { name: 'Substrat', wahl: { erde: ['Normale Erde', 1], luftig: ['Luftig, mit Rinde', 0.85], mineralisch: ['Mineralisch', 0.8] } },
+};
+export const SCHALTER = { wind: ['Windig', 0.8, 'draussen'], heizung: ['Heizung in der Nähe', 0.8, 'drinnen'] };
+/** Die Richtwerte einer Gruppe gelten schon für ihren Lieblingsplatz: Ein Kaktus in der Sonne braucht nicht mehr Wasser als dort angegeben. */
+const SONNE = ['kaktus', 'sukkulente', 'kraeuterMediterran', 'kuebel', 'balkon', 'gemuese', 'karnivore'];
+const TROCKEN = ['kaktus', 'sukkulente', 'trocken'], FEUCHT = ['farn', 'feucht', 'karnivore', 'moorbeet', 'kraeuterFrisch'];
+const ERWARTET = { licht: (g) => (SONNE.includes(g) ? 'sonnig' : 'hell'), substrat: (g) => (g === 'orchidee' ? 'luftig' : ['kaktus', 'sukkulente'].includes(g) ? 'mineralisch' : 'erde') };
+const grenze = (x, von, bis) => Math.min(bis, Math.max(von, x));
+export const tank = (p) => p.pflege?.topf === 'selbst';
+const gruppeVon = (p) => profil(p.art, p.gattung, p.familie).gruppe;
+const gelernt = (p) => (Number.isFinite(p.lern?.faktor) ? grenze(p.lern.faktor, 0.5, 2) : 1);
+
+/** Einfluss der eigenen Angaben in einem Monat. Alle zusammen höchstens halb so lang oder doppelt so lang. */
+export function pflegefaktor(p, m) {
+  const g = gruppeVon(p), a = p.pflege || {}, winter = winteranteil(m); let f = 1;
+  for (const [was, { wahl }] of Object.entries(PFLEGE)) {
+    if (!Object.hasOwn(wahl, a[was] || '')) continue;
+    const x = wahl[a[was]][1] / (wahl[ERWARTET[was]?.(g)]?.[1] ?? 1);
+    f *= was === 'licht' ? 1 + (x - 1) * (1 - winter / 2) : x; // Wintersonne ist schwach
+  }
+  if (a.wind && p.standort === 'draussen') f *= SCHALTER.wind[1];
+  if (a.heizung && p.standort === 'drinnen' && (m >= 10 || m <= 3)) f *= SCHALTER.heizung[1];
+  return grenze(f, 0.5, 2);
+}
+/** Tage bis zum Nachsehen beim selbstbewässernden Topf. Nach drei Auffülltagen zählt nur noch die eigene Erfahrung. */
+export function tanktage(p, tag) {
+  const voll = [...new Set(p.verlauf?.filter((v) => v.art === 'giessen' && v.tag >= (p.tankSeit || '')).map((v) => v.tag))].sort().reverse();
+  const l = voll.slice(1, 6).map((t, i) => abstandTage(t, voll[i])).sort((a, b) => a - b);
+  if (l.length > 1) return { tage: grenze(Math.round((l[(l.length - 1) >> 1] + l[l.length >> 1]) / 2), 2, 60), erfahrung: true };
+  return { tage: grenze(2 * abstandTage(tag, naechsterTermin('giessen', tag, gruppeVon(p), p.standort, (m) => pflegefaktor(p, m))), 7, 28), erfahrung: false };
+}
+/** Nächster Termin einer Pflanze mit allem, was über sie bekannt ist. */
+export function naechster(p, art, tag, lern = gelernt(p)) {
+  if (art !== 'giessen') return naechsterTermin(art, tag, gruppeVon(p), p.standort);
+  return tank(p) ? plus(tag, tanktage(p, tag).tage) : naechsterTermin(art, tag, gruppeVon(p), p.standort, (m) => pflegefaktor(p, m) * lern);
+}
+export function takt(p, heute) {
+  const mit = abstandTage(heute, naechster(p, 'giessen', heute));
+  return { tage: mit, ohne: abstandTage(heute, naechsterTermin('giessen', heute, gruppeVon(p), p.standort)), lern: gelernt(p), trocken: TROCKEN.includes(gruppeVon(p)), feucht: FEUCHT.includes(gruppeVon(p)), ...(tank(p) ? { erfahrung: tanktage(p, heute).erfahrung } : {}) };
+}
+/** „feucht“ schiebt den fälligen Termin, „trocken“ zieht ihn auf heute. Beides verändert den Abstand dieser Pflanze, aber nur zur Hälfte, damit ein Ausreißer wenig anrichtet. */
+export function rueckmeldung(p, was, heute) {
+  const a = p.aufgaben.giessen, her = a.zuletzt ? abstandTage(a.zuletzt, heute) : 0, vor = p.lern?.vor ?? gelernt(p); let faktor = gelernt(p);
+  const schub = Math.max(1, Math.ceil(abstandTage(heute, naechster(p, 'giessen', heute)) * 0.2));
+  if (her > 0 && !tank(p)) {
+    const normal = abstandTage(a.zuletzt, naechster(p, 'giessen', a.zuletzt, 1)), geplant = abstandTage(a.zuletzt, naechster(p, 'giessen', a.zuletzt));
+    const echt = was === 'feucht' ? her + schub : Math.min(her, geplant * 0.85), neu = vor + (echt / normal - vor) / 2;
+    faktor = grenze(was === 'feucht' ? Math.max(faktor, neu) : Math.min(faktor, neu), 0.5, 2);
+  }
+  p.lern = { faktor, vor, ...(was === 'feucht' ? { feuchtAm: heute } : {}) };
+  a.faellig = was === 'feucht' ? plus(heute, schub) : a.faellig < heute ? a.faellig : heute;
+}
+/** Nach geänderten Angaben neu rechnen. Gelerntes galt für die alten Bedingungen und beginnt von vorn. */
+export function pflegeAendern(p, neu, heute) {
+  const war = tank(p);
+  Object.assign(p, neu); delete p.lern;
+  if (tank(p) && !war) p.tankSeit = heute; else if (!tank(p)) delete p.tankSeit;
+  for (const [art, a] of Object.entries(p.aufgaben)) if (a.zuletzt) a.faellig = naechster(p, art, a.zuletzt);
+}
+/** Lässt aus einer fremden Sicherung nur bekannte Angaben durch. */
+export function pflegeSauber(p) {
+  const a = p.pflege || {}, gut = {};
+  for (const [was, { wahl }] of Object.entries(PFLEGE)) if (typeof a[was] === 'string' && Object.hasOwn(wahl, a[was])) gut[was] = a[was];
+  for (const was of Object.keys(SCHALTER)) if (a[was] === true) gut[was] = true;
+  p.pflege = gut;
+  const f = p.lern?.faktor; if (Number.isFinite(f)) p.lern = { faktor: grenze(f, 0.5, 2), vor: grenze(f, 0.5, 2) }; else delete p.lern;
+  if (!/^\d{4}-\d\d-\d\d$/.test(p.tankSeit)) delete p.tankSeit;
+}
+
 // ---------- Aufgaben ----------
 export const pflanzenname = (p) => p.spitzname || p.deutsch;
 
 export function aufgabenAnlegen(p, heute, gegossen) {
   const { gruppe } = profil(p.art, p.gattung, p.familie);
   p.aufgaben = {};
+  if (tank(p)) p.tankSeit = heute;
   p.verlauf = gegossen ? [{ art: 'giessen', tag: heute }] : [];
   for (const art of ARTEN) {
-    const faellig = ersterTermin(art, heute, gegossen, gruppe, p.standort);
+    const faellig = art === 'giessen' && gegossen ? naechster(p, art, heute) : ersterTermin(art, heute, gegossen, gruppe, p.standort);
     if (faellig) p.aufgaben[art] = { faellig, runde: 1, zuletzt: gegossen && art === 'giessen' ? heute : null };
   }
 }
@@ -121,7 +198,8 @@ export function erledigen(p, art, tag) {
   p.verlauf.length = Math.min(p.verlauf.length, 200);
   a.runde += 1;
   a.zuletzt = tag;
-  a.faellig = naechsterTermin(art, tag, profil(p.art, p.gattung, p.familie).gruppe, p.standort);
+  if (art === 'giessen' && p.lern) p.lern = { faktor: gelernt(p), vor: gelernt(p) };
+  a.faellig = naechster(p, art, tag);
 }
 
 export function rueckgaengig(p, art, vorher) {
@@ -139,15 +217,9 @@ export function zuruecknehmen(p, art, heute) {
   p.verlauf.splice(p.verlauf.indexOf(v), 1);
   const davor = p.verlauf.find((x) => x.art === art)?.tag || null;
   // Ohne ein Mal davor gilt der alte Termin. Einträge von vor Januar 2027 kennen ihn nicht, dann ist die Pflanze heute dran.
-  const faellig = davor ? naechsterTermin(art, davor, profil(p.art, p.gattung, p.familie).gruppe, p.standort) : v.vorher || heute;
+  const faellig = davor ? naechster(p, art, davor) : v.vorher || heute;
   p.aufgaben[art] = { faellig, zuletzt: davor, runde: p.aufgaben[art].runde + 1 };
   return true;
-}
-
-export function standortWechseln(p, standort) {
-  p.standort = standort;
-  const { gruppe } = profil(p.art, p.gattung, p.familie);
-  for (const [art, a] of Object.entries(p.aufgaben)) if (a.zuletzt) a.faellig = naechsterTermin(art, a.zuletzt, gruppe, standort);
 }
 
 export const alleAufgaben = (pflanzen) => pflanzen
@@ -168,13 +240,13 @@ export function laune(pflanzen, heute) {
 // ---------- Zusammen gießen ----------
 /** Morgen Fälliges schadet heute keiner Pflanze. Übermorgen zählt nur bei Abständen ab zehn Tagen. */
 const bald = (tage, abstand) => tage <= 1 || (tage === 2 && abstand >= 10);
-const nachGiessen = (p, tag) => naechsterTermin('giessen', tag, profil(p.art, p.gattung, p.familie).gruppe, p.standort);
+const nachGiessen = (p, tag) => naechster(p, 'giessen', tag);
 /** Pflanzen, die sich heute gleich mitgießen lassen. Nur wenn ohnehin eine dran ist. */
 export function mitgiessen(pflanzen, heute) {
   if (!dran(pflanzen, heute, 'giessen').length) return [];
   return pflanzen.filter((p) => {
     const a = p.aufgaben.giessen, tage = abstandTage(heute, a.faellig);
-    return tage > 0 && a.zuletzt !== heute && bald(tage, a.zuletzt ? abstandTage(a.zuletzt, a.faellig) : abstandTage(heute, nachGiessen(p, heute)));
+    return tage > 0 && a.zuletzt !== heute && p.lern?.feuchtAm !== heute && bald(tage, a.zuletzt ? abstandTage(a.zuletzt, a.faellig) : abstandTage(heute, nachGiessen(p, heute)));
   });
 }
 
@@ -225,7 +297,7 @@ export function pegel(p, heute) {
   const a = p.aufgaben.giessen, rest = abstandTage(heute, a.faellig);
   if (rest <= 0) return 4;
   const von = a.zuletzt || heute;
-  const ganz = a.zuletzt ? abstandTage(von, a.faellig) : abstandTage(heute, naechsterTermin('giessen', heute, profil(p.art, p.gattung, p.familie).gruppe, p.standort));
+  const ganz = a.zuletzt ? abstandTage(von, a.faellig) : abstandTage(heute, nachGiessen(p, heute));
   return Math.max(4, Math.min(100, Math.round((rest / Math.max(1, ganz)) * 100)));
 }
 
@@ -236,7 +308,7 @@ export const ueberschneidet = (a, b) => a.von < b.bis && b.von < a.bis;
 export function vorausschau(p, art, heute, ende, urlaube = []) {
   const a = p.aufgaben[art], tage = [];
   if (!a) return tage;
-  const { gruppe } = profil(p.art, p.gattung, p.familie), danach = (t) => naechsterTermin(art, t, gruppe, p.standort);
+  const danach = (t) => naechster(p, art, t);
   let tag = spaeter(a.faellig, heute), zuletzt = a.zuletzt || '';
   while (tag && tag <= ende) {
     const u = urlaube.find((x) => tag > x.von && tag < x.bis);
