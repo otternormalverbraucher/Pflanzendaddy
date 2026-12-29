@@ -39,7 +39,7 @@ final class Plan {
   private static JSONArray liste(JSONObject o, String name) { JSONArray l = o == null ? null : o.optJSONArray(name); return l == null ? new JSONArray() : l; }
   private JSONObject fach(String name) throws JSONException { JSONObject o = z.optJSONObject(name); if (o == null) z.put(name, o = new JSONObject()); return o; }
   private JSONObject stand() { JSONObject o = z.optJSONObject("stand"); return o == null ? new JSONObject() : o; }
-  private String wort(String name) { JSONObject t = stand().optJSONObject("texte"); return t == null ? "" : t.optString(name); }
+  String wort(String name) { JSONObject t = stand().optJSONObject("texte"); return t == null ? "" : t.optString(name); }
   private static String plus(String tag, long n) { return LocalDate.parse(tag).plusDays(n).toString(); }
   private static long abstand(String a, String b) { return ChronoUnit.DAYS.between(LocalDate.parse(a), LocalDate.parse(b)); }
   private static String tag(String zeit) { return zeit.substring(0, 10); }

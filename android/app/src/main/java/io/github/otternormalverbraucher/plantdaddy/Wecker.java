@@ -91,7 +91,10 @@ public final class Wecker extends BroadcastReceiver {
     if (wann == null) { a.cancel(p); return; }
     wecken(a, LocalDateTime.parse(wann, FORM).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), p);
   }
-  static void probe(Context c) { kanal(c); leiste(c).notify(PROBE, 1, bauer(c, "Hi Honey, es klappt", "So melden sich ab jetzt deine Pflanzen.").build()); }
+  static void probe(Context c) {
+    String[] t = {"", ""}; mitPlan(c, (p) -> { t[0] = p.wort("probe"); t[1] = p.wort("probeText"); return null; });
+    kanal(c); leiste(c).notify(PROBE, 1, bauer(c, t[0].isEmpty() ? "Es klappt" : t[0], t[1]).build());
+  }
   private static void wecken(AlarmManager a, long wann, PendingIntent p) {
     if (Build.VERSION.SDK_INT < 31 || a.canScheduleExactAlarms()) a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, wann, p);
     else a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, wann, p);

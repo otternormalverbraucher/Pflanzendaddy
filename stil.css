@@ -30,6 +30,12 @@
  --gruen:#4f9a5c;--pink:#d0142c;--terra:#d0142c;--gelb:#b9bdc5;
  --ton-0:#2a1014;--ton-1:#242126;--ton-2:#1d1b20;--ton-3:#2b272d;
  --haut:#ffe2c8;--held-froh:#430a15;--held-bestimmt:#3a0a14;--held-nervoes:#2f0a12;--held-panisch:#4d0813;--held-urlaub:#430a15}
+[data-thema=puppy]{color-scheme:light;
+ --grund:#f4f2ee;--karte:#fff;--ink:#14161a;--leise:#565b63;--linie:#dcd9d2;--rand:#14161a;--spaet:#a8321a;
+ --tief:#23262c;--auf-tief:#fff;--strich:#14161a;--auf-ton:#14161a;
+ --gruen:#6fbe78;--pink:var(--maske);--terra:#dd7448;--gelb:#e4e0d6;
+ --ton-0:var(--maske-hell);--ton-1:#ece8df;--ton-2:var(--maske-blass);--ton-3:#e2e5ea;
+ --haut:#ffe2c8;--held-froh:var(--maske-held);--held-bestimmt:var(--maske-held);--held-nervoes:var(--maske-hell);--held-panisch:var(--maske);--held-urlaub:var(--maske-hell)}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--grund);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--grund);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;transition:background .3s,color .3s}
@@ -231,6 +237,24 @@ dialog{width:min(360px,calc(100vw - 32px));border:3px solid var(--rand);border-r
  & #leiste{box-shadow:inset 0 3px 0 var(--gelb)}
 }
 @keyframes schnee{to{transform:translateY(260px)}}
+/* Theme „Puppy Modus“ */
+.masken{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.masken span{display:grid;justify-items:center;gap:4px;padding:8px 2px;font-size:14px;border:2.5px solid transparent;border-radius:14px}.masken svg{width:40px;height:40px}.masken :checked+span{border-color:var(--rand);font-weight:700}#maskenkasten{margin-top:12px;padding-top:14px;padding-bottom:14px}
+:root[data-thema=puppy]{
+ & .held::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.12;background:radial-gradient(ellipse 11px 9px at 32px 41px,#14161a 96%,transparent),radial-gradient(circle at 20px 29px,#14161a 4.500px,transparent 5px),radial-gradient(circle at 28px 23px,#14161a 4.500px,transparent 5px),radial-gradient(circle at 37px 23px,#14161a 4.500px,transparent 5px),radial-gradient(circle at 45px 29px,#14161a 4.500px,transparent 5px),radial-gradient(ellipse 11px 9px at 92px 101px,#14161a 96%,transparent),radial-gradient(circle at 80px 89px,#14161a 4.500px,transparent 5px),radial-gradient(circle at 88px 83px,#14161a 4.500px,transparent 5px),radial-gradient(circle at 97px 83px,#14161a 4.500px,transparent 5px),radial-gradient(circle at 105px 89px,#14161a 4.500px,transparent 5px);background-size:120px 120px}
+ & :is(.oben,.szene,.willkommen>*){position:relative}
+ & .monat i:not(.duengen),& .legende i.giessen,& .marke-art:not(.duengen){background:#23262c;color:#fff}
+ & :is(.zeiten,.wahl) :checked+span{background:#23262c;color:#fff}
+ & .stempel{background:var(--maske);color:#14161a;border-color:#14161a;outline:4px solid #fff;font-family:"Courier Prime","Courier New",monospace;text-transform:none;border-radius:22px;box-shadow:none}
+ & .l-nervoes .blase h1{font-size:min(1.250rem,4.900vw);white-space:nowrap}
+ & .ohr{transform-box:fill-box;transform-origin:75% 90%;animation:ohr 2.800s ease-in-out infinite}& .l-froh .ohr{animation-duration:.6s}& .l-nervoes .ohr{animation-duration:1.200s}
+ & .l-bestimmt .kopf{animation:schief 4.200s ease-in-out infinite}& .l-nervoes .kopf{animation:schnueffeln 2.400s ease-in-out infinite}
+ & .l-froh .rumpf{animation:huepfen .8s cubic-bezier(.3,0,.6,1) infinite}& .l-panisch .rumpf{animation:bellen 1.600s ease-out infinite}& .l-panisch .kopf{animation:none}
+}
+@keyframes ohr{0%,60%,100%{transform:none}72%{transform:rotate(-13deg)}84%{transform:rotate(7deg)}}
+@keyframes schief{0%,15%,100%{transform:none}25%,48%{transform:rotate(11deg)}60%,85%{transform:rotate(-9deg)}}
+@keyframes schnueffeln{0%,100%{transform:rotate(-5deg)}10%,26%,42%{transform:translateY(9px) rotate(-3deg)}18%,34%{transform:translateY(1px) rotate(-3deg)}55%{transform:rotate(6deg)}65%,81%{transform:translateY(9px) rotate(5deg)}73%,89%{transform:translateY(1px) rotate(5deg)}}
+@keyframes huepfen{0%,100%{transform:scale(1.020,.980)}50%{transform:translateY(-34px) scale(.990,1.010)}}
+@keyframes bellen{0%,18%,36%,60%,100%{transform:none}8%,26%{transform:translateY(-22px) rotate(-2deg)}46%{transform:translateY(-22px) rotate(2deg)}}
 /* Theme „Dom-Top-Daddy“: Lack, Leder, Chrom */
 .stempel{position:absolute;left:50%;top:36%;font:700 clamp(58px,19vw,84px)/.88 "Archivo Narrow","Arial Narrow",Arial,sans-serif;text-transform:uppercase;text-align:center;width:min-content;color:#fff;background:#b00d24;border:4px solid #fff;outline:4px solid #050505;border-radius:10px;padding:16px 22px;box-shadow:0 12px 40px #000c;animation:stempel 2.600s ease-out both}
 @keyframes stempel{0%{transform:translate(-50%,-50%) rotate(-14deg) scale(3.2);opacity:0}9%{transform:translate(-50%,-50%) rotate(-7deg) scale(.94);opacity:1}12%{transform:translate(-50%,-50%) rotate(-9deg) scale(1.040)}15%,82%{transform:translate(-50%,-50%) rotate(-8deg);opacity:1}100%{transform:translate(-50%,-50%) rotate(-8deg);opacity:0}}
