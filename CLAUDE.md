@@ -13,11 +13,12 @@ Private Pflanzenpflege-App, deutsch. Web-App fürs iPhone, dazu eine eigene Andr
 - Updates dürfen keine Daten löschen. Alte Einträge und Sicherungen müssen lesbar bleiben (Beispiel: `orteOrdnen` in `kern.js`).
 
 ## Entschieden
-- Kein Google Tasks, kein bezahltes Apple-Konto, kein Server, keine Auswertung. Daten bleiben auf dem Gerät, nur Erkennungsfotos gehen an Pl@ntNet.
+- Kein Google Tasks, kein bezahltes Apple-Konto, kein Server, keine Auswertung. Daten bleiben auf dem Gerät, Erkennungsfotos gehen an Pl@ntNet, und nur bei eingeschalteter KI gehen Fragen, Fotos, Anrede und Pflanzenangaben an Groq.
 - iPhone erinnert über den Kurzbefehl „Plant Daddy“ und „Erinnerungen“. Android erinnert selbst.
 - Android-Mitteilungen: bis 5 Pflanzen je eine eigene, ab 6 gesammelt; alles in der Mitteilung bedienbar; „In 3 Std.“ heißt ab 18 Uhr „Morgen früh“; ohne Antwort täglich wieder; ADHS-Modus hakt nach und stapelt nicht.
 - Gießmengen liegen bewusst niedrig, auf dem Niveau üblicher Ratgeber. Nicht wieder anheben. Fünf Topfgrößen.
 - Giftigkeit ist auf Wunsch komplett entfernt. Keine Töne.
+- „Frag Daddy“ (`ki.js`): ausgeschaltet, bis unter „Mehr“ „KI nutzen“ an ist und ein eigener Schlüssel von Groq geprüft wurde. Jeder hat ein eigenes Konto. Muss kostenlos bleiben. Mistral schied aus, weil der Zugang für eigene Apps dort Geld kostet. Die KI ändert nie Termine. Chats stehen nicht in der Sicherung. Groq tauscht Modelle oft aus: Name in `DIENST.modell`.
 - Drinnen Zimmer und Ort, draußen nur Ort.
 - Logo: nur Daddy, ohne Schrift, nirgends beschnitten. Neue Bilder brauchen neue Dateinamen, sonst bleibt das alte im Zwischenspeicher.
 
@@ -37,7 +38,7 @@ Private Pflanzenpflege-App, deutsch. Web-App fürs iPhone, dazu eine eigene Andr
 - Das Signier-Passwort liegt nur als GitHub-Secret `SIGNIER_PASSWORT` vor. Nie danach fragen oder es ausgeben.
 
 ## Nicht auf echten Geräten geprüft
-Android: Teilen und Sicherung speichern, Kamera. iPhone: Einrichtung des Kurzbefehls.
+Android: Teilen und Sicherung speichern, Kamera. iPhone: Einrichtung des Kurzbefehls. Frag Daddy: echte Antworten und Fotos, bisher nur mit gespielten Antworten geprüft.
 
 ## Offen
 - Angebot: Datenschutzseite unter „Mehr“.

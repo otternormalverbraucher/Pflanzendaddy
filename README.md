@@ -1,6 +1,6 @@
 # Plant Daddy
 
-Private Web-App zur Pflanzenpflege für das iPhone. Kein Server, keine Kosten: Pflanzen, Fotos und der Schlüssel für Pl@ntNet bleiben im Browserspeicher des Geräts.
+Private Web-App zur Pflanzenpflege für das iPhone. Kein Server, keine Kosten: Pflanzen, Fotos und der Schlüssel für Pl@ntNet bleiben im Browserspeicher des Geräts. Nur wer unter „Mehr“ die KI einschaltet, schickt seine Fragen an Groq (`ki.js`).
 
 - `kern.js` Termine, Artenzuordnung, Austausch mit „Erinnerungen“ (reine Logik)
 - `arten.js` eigene Pflegeliste.

@@ -6,4 +6,5 @@ l logik node --test tests/*.test.js; l pflege timeout 60 node tests/pflege.cjs; 
 l urlaub timeout 60 node tests/urlaub.cjs; l update timeout 60 node tests/update.cjs; l brat timeout 60 node tests/brat.cjs; l oberflaeche timeout 60 node tests/oberflaeche.cjs; wait
 l launen-noel timeout 60 node tests/launen.cjs "" noel; l launen-domtop timeout 60 node tests/launen.cjs "" domtop; l pflege-dunkel THEMA=dunkel timeout 60 node tests/pflege.cjs; l kalender-noel THEMA=noel timeout 60 node tests/kalender.cjs; wait
 l launen-puppy timeout 60 node tests/launen.cjs "" puppy; l anrede timeout 60 node tests/anrede.cjs; l android timeout 60 node tests/android.cjs; wait
+l frag timeout 80 node tests/frag.cjs; l frag-domtop timeout 80 node tests/frag.cjs "" domtop; l frag-brat timeout 80 node tests/frag.cjs "" brat; wait
 fehler=$(grep -Lx "Ende 0" "$U"/*.txt); if [ -z "$fehler" ]; then echo ALLES_OK; else for f in $fehler; do echo "== $(basename "$f" .txt)"; tail -15 "$f"; done; exit 1; fi

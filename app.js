@@ -4,6 +4,7 @@ import { ANREDEN, anrede, ansprache, blase, DIVEN, hallo, losgehts, lob, probete
 import { MASKEN, THEMEN, gueltig, maskeGueltig, themaAnwenden } from './themen.js';
 import { mengentext, alsPdf, seiten, wo } from './liste.js';
 import { cocktail, daddy, farbe, ic, lichterkette, party, pflanzenbild, rahmenbild, regen, RUHE, strobo, stroboAus, wachszweig } from './zeichnung.js';
+import * as ki from './ki.js';
 import { lesen, schreiben as ablegen } from './speicher.js';
 import { APK, GERAET, androidBrowser, huelle, huelleSichern, huelleTeilen, neuesteHuelle } from './geraet.js';
 
@@ -20,6 +21,8 @@ const installiert = Boolean(huelle) || matchMedia('(display-mode: standalone)').
  * thema, strobo (an?), gefeiert (Tag), urlaube ({ id, von, bis, name, plan der verschickten Gießliste, fertig }). Fotos liegen einzeln. */
 let daten;
 let schluessel = '';
+let kiSchluessel = ''; // „Frag Daddy“ gibt es nur, wenn daten.ki an ist und dieser Schlüssel funktioniert hat
+let chat = null; // offener Chat { id, liste: [{ von: 'ich' | 'daddy', text, foto }], text, foto (gewählt, noch nicht gesendet), laeuft, fehler }
 let neu = null; // laufende Eingabe einer neuen Pflanze
 let meldungsuhr, zeichenuhr;
 let neueId = ''; // wächst einmal ins Bild
@@ -275,7 +278,7 @@ const ansichten = {
     const fertig = daten.pflanzen.flatMap((p) => k.ARTEN.filter((art) => k.letzter(p, art)?.tag === t).map((art) => ({ p, art })));
     const liste = (name, a) => (a.length ? `<h2>${name}</h2><ul class="durst">${a.map(karte).join('')}</ul>` : '');
     return `<section class="held l-${l}"><div class="oben"><b class="marke">plant daddy</b>${obenknoepfe()}</div>${lichterkette()}
-      <div class="szene"><div class="blase"><h1>${titel}</h1><p>${satz}</p></div>${daddy()}</div></section>
+      <div class="szene"><div class="blase"><h1>${titel}</h1><p>${satz}</p></div>${kiAn() ? `<a class="fragpille" href="#frag">${ic('sprechen')}Frag Daddy</a>` : ''}${daddy()}</div></section>
       <div class="inhalt">${abgleichKasten()}${alle.length ? '' : '<a class="haupt" href="#neu">Pflanze hinzufügen</a>'}${zusammenKasten()}${ferien === 'geplant' && k.abstandTage(t, urlaub().von) <= 30 ? `<a class="hinweis reisezeile" href="#reise/${urlaub().id}">${ic('koffer')}<span>${h(reisename(urlaub()))} ab ${datum(urlaub().von)}</span></a>` : ''}${liste('Thirsty', durst)}${liste('Hungry', hunger)}
       ${fertig.length ? `<h2>Heute erledigt</h2><ul class="bald">${fertig.map(({ p, art }) => `<li><a href="#pflanze/${p.id}"><b>${h(k.pflanzenname(p))}</b><span>${getan(p, art)}</span></a>${ruecknahme(p, art)}</li>`).join('')}</ul>` : ''}
       ${spaeter.length ? `<h2>Demnächst</h2><ul class="bald">${spaeter.map((a) => `<li data-karte="${a.p.id}"><a href="#pflanze/${a.p.id}"><b>${h(k.pflanzenname(a.p))}</b><span>${aufgabentitel(a.p, a.art)}: ${wann(a.faellig, a.art)}</span></a>${knopfFuer(a)}</li>`).join('')}</ul>` : ''}</div>`;
@@ -298,6 +301,7 @@ const ansichten = {
     return `<div class="gross ${foto ? 'mitfoto' : ''} ${ton(p)}"><a class="rund" href="#pflanzen" aria-label="Zurück zu den Pflanzen">${ic('zurueck')}</a>
       ${foto ? `<img class="foto ${durstig(p) ? 'blass' : ''}" src="${h(foto)}" alt="Foto von ${h(k.pflanzenname(p))}">` : pflanzenbild(profil.gruppe, id, durstig(p))}<h1>${h(k.pflanzenname(p))}</h1></div>
       <div class="inhalt"><p class="arten"><b>${h(p.deutsch)}</b>${p.art !== p.deutsch ? `<br><i>${h(p.art)}</i>` : ''}<br><span id="wo">${h(wo(p))}</span></p>
+      ${kiAn() ? `<a class="zeile fragzeile" href="#frag/${id}">${kopfbild()}<span class="wer"><b>Frag Daddy</b><small>Alles rund um ${h(k.pflanzenname(p))}</small></span></a>` : ''}
       ${standliste(p)}
       <h2>So gießt du</h2><div id="giessart">${giesskarte(p)}</div>
       <h2>So mag sie es</h2><ul class="kacheln">${tipp('sonne', 'Licht', g.licht)}${tipp('tropfen', 'Wasser', g.wasser + (p.standort === 'draussen' ? ' Hat es gründlich geregnet, einfach abhaken.' : ''))}${tipp('essen', 'Dünger', g.duenger)}${tipp('thermo', 'Temperatur', g.temperatur)}${tipp('topf', 'Substrat', k.substrat(p))}</ul>
@@ -381,6 +385,8 @@ const ansichten = {
       <h2>Mitteilungen</h2><a class="zeile" href="#mitteilungen">${ic('glocke', mitteilungAn())}<span class="wer"><b>${mitteilungAn() ? 'An' : 'Aus'}</b><small>${mitteilungAn() ? `${uhr(daten.uhrzeit)}, ${STUFE.find(([s]) => s === einst().adhs)[1]}` : 'Tippen zum Einrichten'}</small></span></a>
       <h2>Fotoerkennung</h2><label class="feldname">Schlüssel von Pl@ntNet<input id="schluessel" type="password" autocomplete="off" value="${h(schluessel)}"></label>
       <p class="tipp">${schluessel ? `Gespeichert, nur auf diesem ${GERAET}.` : 'Kostenlos: Konto bei <a href="https://my.plantnet.org" target="_blank" rel="noopener">my.plantnet.org</a> anlegen, „API key“ kopieren und hier einsetzen.'}</p>
+      <h2>Frag Daddy</h2><div class="ruhig"><label class="kasten"><b>KI nutzen</b><input type="checkbox" id="ki" ${kiAn() ? 'checked' : ''}></label><p>${kiAn() ? `Deine Fragen, Fotos, die Anrede und Angaben zu deinen Pflanzen gehen an ${ki.DIENST.name} ${ki.DIENST.land}. Der Chat selbst liegt nur auf diesem ${GERAET} und steckt nicht in der Sicherung.` : 'Stell Daddy Fragen zu deinen Pflanzen, auch mit Foto. Kostenlos, du brauchst nur einmal ein eigenes Konto beim KI-Dienst.'}</p></div>
+      ${kiAn() ? '<div class="stapel abstand"><a class="zweit" href="#ki">Schlüssel ändern</a><button class="zweit" data-tu="chatsLoeschen">Alle Chats löschen</button></div>' : ''}
       <h2>Sicherung</h2><p>Die Pflanzen liegen nur auf diesem ${GERAET}. Wird die App ${huelle ? 'deinstalliert' : 'vom Home-Bildschirm gelöscht'}, sind sie weg. Lege ab und zu eine Sicherung ${huelle ? 'ab, zum Beispiel in deiner Cloud' : 'in „Dateien“ ab'}.</p>
       <div class="stapel"><button class="zweit" data-tu="sicherung">Sicherung erstellen</button><label class="fotoknopf"><input type="file" id="wiederherstellen" accept=".json,application/json"><span class="zweit">Sicherung einlesen</span></label></div>
       <p class="tipp">${daten.sicherung ? `Letzte Sicherung: ${datum(daten.sicherung)}.` : 'Noch keine Sicherung.'}</p>${huelle ? `<h2>Updates</h2>${huelle.version() < 4 ? '' : huellenstatus().updates ? '<p>Neue Fassungen kommen von selbst, sobald du die App gerade nicht benutzt. Fragt Android doch einmal nach, tippe auf „Aktualisieren“.</p>' : '<p>Damit neue Fassungen von selbst kommen, braucht Plant Daddy einmal deine Erlaubnis. Schalte sie auf der nächsten Seite ein und geh dann zurück.</p><button class="zweit" data-tu="updates">Automatische Updates erlauben</button>'}<p class="tipp">Android-App, Fassung ${huelle.version()}</p>` : ''}`);
@@ -424,6 +430,33 @@ const ansichten = {
       <p class="tipp">Nichts gekommen? Schau in „Erinnerungen“, ob dort „${h(PROBE())}“ steht und zu welcher Uhrzeit.</p>`);
   },
 
+  /** Einrichtung des KI-Dienstes. Eingeschaltet wird erst, wenn der Schlüssel funktioniert. */
+  ki() {
+    return seite(`${kopf('Frag Daddy einrichten', 'einstellungen')}<p>Die Antworten kommen von ${ki.DIENST.name}, einem KI-Dienst ${ki.DIENST.land}. Er ist kostenlos, zurzeit für etwa 100 Fragen am Tag. Eine Kreditkarte brauchst du nicht.</p>
+      <ol class="schritte"><li><b>Konto anlegen</b><span>Achte auf das Q im Namen. Mit Grok von X hat es nichts zu tun.</span><a class="zweit" href="${ki.DIENST.konto}" target="_blank" rel="noopener">Groq öffnen</a></li>
+      <li><b>Schlüssel erstellen</b><span>Tippe dort auf „Create API Key“ und nenne ihn „Plant Daddy“. Fragt Groq nach einem Ablaufdatum, wähle keines. Kopiere den Schlüssel gleich, er wird nur einmal gezeigt.</span></li>
+      <li><b>Speicherung abschalten</b><span>Freiwillig, aber sinnvoll: Schalte bei Groq „Zero Data Retention“ ein. Sonst kann Groq Fragen bis zu 30 Tage aufbewahren.</span><a class="zweit" href="${ki.DIENST.daten}" target="_blank" rel="noopener">Datenschutz bei Groq</a></li>
+      <li><b>Schlüssel einsetzen</b><label class="feldname"><span class="nurlaut">Schlüssel von Groq</span><input id="ki-schluessel" type="password" autocomplete="off" placeholder="gsk_…" value="${h(kiSchluessel)}"></label></li></ol>
+      <div class="hinweis"><p>Bei jeder Frage gehen deine Frage, das Foto, deine Anrede und die Angaben zu deinen Pflanzen an Groq. Schreib nichts Privates hinein.</p></div>
+      <p id="ki-status" class="tipp" role="status"></p><div class="stapel"><button class="haupt" data-tu="kiEinschalten">Prüfen und einschalten</button>${kiSchluessel ? '<button class="gefahr" data-tu="kiEntfernen">Schlüssel entfernen</button>' : ''}</div>`);
+  },
+
+  async frag(id = '') {
+    const p = id && pflanzeVon(id);
+    if (!kiAn()) return ansichten.ki();
+    if (id && !p) return ansichten.pflanze(id);
+    if (chat?.id !== id) { const liste = (await lesen(`chat-${id}`)) || []; if (chat?.id !== id) chat = { id, liste, text: '', foto: null, laeuft: false, fehler: '' }; }
+    const name = p && h(k.pflanzenname(p)), letzte = chat.liste.findLastIndex((n) => n.von === 'daddy');
+    const ideen = p ? ['Wie geht es ihr auf dem Foto?', 'Steht sie hier hell genug?', 'Wann soll ich sie umtopfen?', 'Was bedeuten gelbe Blätter?'] : [`${DIVEN.eine === 'Ein Girl' ? 'Welches Girl' : 'Welche Diva'} braucht mehr Licht?`, 'Muss ich im Winter weniger gießen?', 'Kleine Fliegen in der Erde, was tun?', 'Welche Pflanze passt ins dunkle Bad?'];
+    return `<div class="chat"><div class="chatkopf"><a class="rund" href="#${p ? `pflanze/${id}` : 'heute'}" aria-label="Zurück">${ic('zurueck')}</a><h1 class="wer"><b>Frag Daddy</b><small>${p ? `Es geht um ${name}` : 'Alles rund um deine Pflanzen'}</small></h1>${chat.liste.length && !chat.laeuft ? '<button class="chatneu" data-tu="chatNeu">Neu</button>' : ''}</div>
+      ${chat.liste.length ? `<div class="chatverlauf">${chat.liste.map((n, i) => (n.von === 'ich' ? `<div class="ich"><span class="nurlaut">Du:</span>${n.foto ? `<img src="${h(n.foto)}" alt="Dein Foto">` : ''}${h(n.text)}</div>` : `<div class="er">${i === letzte && !chat.laeuft ? kopfbild() : ''}<div><span class="nurlaut">Daddy:</span>${ki.alsHtml(n.text, h)}</div></div>`)).join('')}
+        ${chat.laeuft ? `<div class="er denkt" role="status">${kopfbild()}<div><span class="nurlaut">Daddy denkt nach</span><i></i><i></i><i></i></div></div>` : ''}</div>`
+    : `<div class="chatleer">${kopfbild('gross-kopf')}<h2>Was gibt’s, ${h(anrede(daten.thema))}?</h2><p>${p ? `Ich kenne Standort, Pflege und Termine von ${name}.` : 'Frag mich alles über deine Pflanzen.'}</p>${ideen.map((x, i) => `<button class="zweit" data-tu="chatIdee" data-foto="${p && !i ? 1 : ''}" data-text="${h(x)}">${h(x)}</button>`).join('')}</div>`}
+      <div class="chatfuss">${chat.fehler ? `<p class="chatfehler" role="alert">${h(chat.fehler)}</p>` : ''}${chat.foto ? `<div class="chatfoto"><img src="${h(chat.foto.klein)}" alt="Gewähltes Foto"><button class="rund" data-tu="chatFotoWeg" aria-label="Foto entfernen">${ic('weg')}</button></div>` : ''}
+        <div class="eingabe"><label class="rund"><input type="file" id="chatfoto" accept="image/*" aria-label="Foto anhängen">${ic('kamera')}</label><textarea id="chattext" rows="1" maxlength="600" enterkeyhint="send" placeholder="Deine Frage" aria-label="Deine Frage">${h(chat.text)}</textarea><button class="rund senden" data-tu="chatSenden" aria-label="Senden" ${chat.laeuft ? 'disabled' : ''}>${ic('senden')}</button></div>
+        <p>Die KI kann sich irren. Termine ändert sie nie.</p></div></div>`;
+  },
+
   start() {
     if (androidBrowser && !daten.ohneInstallation) return `${willkommen}<div class="inhalt frei">
       <h1>Plant Daddy für dein Handy</h1>${huellenummer ? `<p class="leise">Kostenlos und ohne Play Store. Android fragt deshalb einmal nach.</p>
@@ -442,6 +475,36 @@ const ansichten = {
   },
 };
 
+const kiAn = () => Boolean(daten.ki && kiSchluessel);
+/** Daddys Gesicht im Kreis, im Look des Themes. */
+const kopfbild = (art = '') => `<span class="kopfbild l-froh ${art}" aria-hidden="true">${daddy().replace(/viewBox="[^"]*"/, 'viewBox="215 45 330 330"')}</span>`;
+const CHATLAENGE = 40;
+const alleChats = () => Object.fromEntries(['', ...daten.pflanzen.map((p) => p.id)].map((id) => [`chat-${id}`, undefined]));
+async function chatFoto(datei) {
+  const c = chat, b = await alsBild(datei);
+  c.foto = { gross: verkleinern(b, 1024).toDataURL('image/jpeg', 0.8), klein: verkleinern(b, 480).toDataURL('image/jpeg', 0.75) };
+  if (chat === c) await zeigen();
+}
+async function chatSenden() {
+  const c = chat, foto = c.foto, text = c.text.trim() || (foto ? 'Was fällt dir auf diesem Foto auf?' : '');
+  if (!text || c.laeuft) return;
+  const p = c.id && pflanzeVon(c.id), frage = { von: 'ich', text, ...(foto ? { foto: foto.klein } : {}) }, da = () => chat === c && location.hash === `#frag${c.id ? `/${c.id}` : ''}`;
+  c.liste.push(frage); Object.assign(c, { text: '', foto: null, fehler: '', laeuft: true });
+  await zeigen();
+  try {
+    const system = ki.anweisung({ pflanze: p, pflanzen: daten.pflanzen, heute: heute(), anrede: anrede(daten.thema), thema: gueltig(daten.thema) });
+    const antwort = await ki.fragen(kiSchluessel, ki.nachrichten(system, c.liste, foto?.gross));
+    c.liste.push({ von: 'daddy', text: antwort });
+    c.liste.splice(0, Math.max(0, c.liste.length - CHATLAENGE));
+    if (!c.id || pflanzeVon(c.id)) await schreiben({ [`chat-${c.id}`]: c.liste });
+  } catch (e) {
+    // Die Frage kommt zurück ins Feld, damit nichts neu getippt werden muss.
+    const i = c.liste.indexOf(frage); if (c.liste.at(-1) === frage) { c.liste.splice(i, 1); Object.assign(c, { text: c.text || text, foto: c.foto || foto }); }
+    c.fehler = e.message;
+  }
+  c.laeuft = false;
+  if (da()) await zeigen();
+}
 const anredeprobe = () => `Zum Beispiel: „${hallo()}“`;
 const obenknoepfe = () => `<div class="rechts"><a href="#mitteilungen" class="rund ${mitteilungAn() ? 'an' : ''}" aria-label="Mitteilungen, ${mitteilungAn() ? 'an' : 'aus'}">${ic('glocke')}</a><a href="#urlaub" class="rund ${['abreise', 'weg', 'zurueck'].includes(phase()) ? 'an' : ''}" aria-label="Urlaub">${ic('koffer')}</a></div>`;
 /** Zimmer und genauer Ort darin. Gespeichert als „ort“ (Zimmer) und „platz“ (Ort), damit ältere Einträge gültig bleiben.
@@ -500,20 +563,21 @@ async function zeigen() {
     held.getBoundingClientRect(); void getComputedStyle(held.querySelector('.b1')).transform;
     held.className = laune;
   }
-  leiste.hidden = !daten.gestartet;
-  document.body.classList.toggle('mitleiste', daten.gestartet);
+  leiste.hidden = !daten.gestartet || ziel === 'frag' && kiAn();
+  document.body.classList.toggle('mitleiste', !leiste.hidden);
   for (const a of leiste.children) {
-    const hier = a.hash === `#${({ pflanze: 'pflanzen', urlaub: 'kalender', reise: 'kalender', giessliste: 'kalender', mitteilungen: 'einstellungen', kurzbefehl: 'einstellungen' })[ziel] || ziel}`;
+    const hier = a.hash === `#${({ pflanze: 'pflanzen', urlaub: 'kalender', reise: 'kalender', giessliste: 'kalender', ki: 'einstellungen', mitteilungen: 'einstellungen', kurzbefehl: 'einstellungen' })[ziel] || ziel}`;
     hier ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   }
   randfarbe();
   if (!gleich) { inhalt.classList.remove('rein'); void inhalt.offsetWidth; inhalt.classList.add('rein'); scrollTo(0, 0); letzteAdresse = location.hash; }
+  if (inhalt.querySelector('.chatverlauf')) scrollTo(0, document.documentElement.scrollHeight);
 }
 const rgb = (f) => (f.match(/[\d.]+/g) || [251, 241, 223]).slice(0, 3).map(Number);
 const hex = (f) => `#${rgb(f).map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')}`, dunkelheit = (f) => { const [r, g, b] = rgb(f); return 1 - (0.3 * r + 0.59 * g + 0.11 * b) / 255; };
 /** Färbt den Rand oben um die Uhr passend zur Seite. */
 function randfarbe() {
-  const held = inhalt.querySelector('.held'), laune = held && [...held.classList].find((c) => c.startsWith('l-')).slice(2);
+  const held = inhalt.querySelector('.held, .chatkopf'), laune = held && ([...held.classList].find((c) => c.startsWith('l-')) || 'l-froh').slice(2);
   document.getElementById('randfarbe').content = getComputedStyle(document.documentElement).getPropertyValue(held ? `--held-${laune}` : '--grund').trim();
   if (huelle) { const s = getComputedStyle(leiste), unten = leiste.hidden ? getComputedStyle(document.body).backgroundColor : s.backgroundColor; huelle.farbe(document.getElementById('randfarbe').content, hex(unten), dunkelheit(unten) < 0.5); }
 }
@@ -671,7 +735,8 @@ const tun = {
     if (!await abschied(k.pflanzenname(p))) return;
     const platz = daten.pflanzen.indexOf(p);
     daten.pflanzen = daten.pflanzen.filter((x) => x.id !== id);
-    await schreiben({ daten, [`foto-${id}`]: undefined });
+    await schreiben({ daten, [`foto-${id}`]: undefined, [`chat-${id}`]: undefined });
+    if (chat?.id === id) chat = null;
     if (!RUHE()) { geht = { p, platz }; setTimeout(abgefangen(async () => { geht = null; if (location.hash === '#pflanzen') await zeigen(); }), 1400); }
     gehe('pflanzen');
   },
@@ -711,6 +776,28 @@ const tun = {
     starteKurzbefehl(l);
   },
   async geklappt() { daten.gesendet = daten.unterwegs; delete daten.unterwegs; await sichern(); await zeigen(); sagen(mitteilungAn() ? 'Dein iPhone ist auf dem neuesten Stand.' : 'Mitteilungen sind aus.'); },
+  async kiEinschalten(_, knopf) {
+    const feld = document.getElementById('ki-schluessel'), status = document.getElementById('ki-status'), wert = feld.value.trim();
+    if (!wert) { status.textContent = 'Setz zuerst deinen Schlüssel ein.'; feld.focus(); return; }
+    knopf.disabled = true; status.textContent = 'Schlüssel wird geprüft …';
+    try { await ki.pruefen(wert); } catch (e) { knopf.disabled = false; status.textContent = e.message.replace(' Prüfe ihn unter „Mehr“.', ' Kopiere ihn noch einmal vollständig.'); return; }
+    kiSchluessel = wert; daten.ki = true;
+    await schreiben({ daten, kiSchluessel }); gehe('frag');
+  },
+  async kiEntfernen() { kiSchluessel = ''; daten.ki = false; await schreiben({ daten, kiSchluessel: undefined }); gehe('einstellungen'); sagen('Schlüssel entfernt. Die KI ist aus.'); },
+  async chatsLoeschen() {
+    const alt = {}; for (const n of Object.keys(alleChats())) alt[n] = await lesen(n);
+    await schreiben(alleChats()); chat = null;
+    sagen('Alle Chats gelöscht.', 'Ups, zurück', async () => { chat = null; await schreiben(alt); });
+  },
+  async chatNeu() {
+    const alt = chat; if (alt.laeuft) return;
+    await schreiben({ [`chat-${alt.id}`]: undefined }); chat = null; await zeigen();
+    sagen('Neuer Chat.', 'Ups, zurück', async () => { await schreiben({ [`chat-${alt.id}`]: alt.liste }); chat = null; await zeigen(); });
+  },
+  chatIdee({ text, foto }) { chat.text = text; if (foto && !chat.foto) { document.getElementById('chattext').value = text; document.getElementById('chatfoto').click(); return; } return chatSenden(); },
+  chatFotoWeg() { chat.foto = null; return zeigen(); },
+  chatSenden,
   async sicherung() {
     const fotos = {};
     for (const p of daten.pflanzen) fotos[p.id] = await lesen(`foto-${p.id}`);
@@ -742,7 +829,8 @@ async function wiederherstellen(datei) {
     && p.aufgaben && Array.isArray(p.verlauf) && ['drinnen', 'draussen'].includes(p.standort) && bildOk(p.vorschau) && bildOk(s.fotos?.[p.id]));
   if (!ok) return sagen('Diese Datei ist keine Sicherung von Plant Daddy.');
   if (daten.pflanzen.length && !confirm(`Deine ${daten.pflanzen.length} Pflanzen hier durch die ${s.daten.pflanzen.length} aus der Sicherung ersetzen?`)) return;
-  const weg = Object.fromEntries(daten.pflanzen.map((p) => [`foto-${p.id}`, undefined]));
+  const weg = { ...alleChats(), ...Object.fromEntries(daten.pflanzen.map((p) => [`foto-${p.id}`, undefined])) };
+  chat = null;
   const fotos = Object.fromEntries(s.daten.pflanzen.filter((p) => s.fotos?.[p.id]).map((p) => [`foto-${p.id}`, s.fotos[p.id]]));
   daten = { ...daten, pflanzen: s.daten.pflanzen, uhrzeit: /^\d\d:\d\d$/.test(s.daten.uhrzeit) ? s.daten.uhrzeit : daten.uhrzeit, thema: gueltig(s.daten.thema), gesendet: null, unterwegs: undefined, urlaube: [] };
   const tag = /^\d{4}-\d\d-\d\d$/, alteUrlaube = s.daten.urlaube || (s.daten.urlaub ? [s.daten.urlaub] : []);
@@ -767,14 +855,21 @@ document.addEventListener('click', abgefangen(async (e) => {
 }));
 inhalt.addEventListener('input', (e) => {
   const { id, value } = e.target;
+  if (id === 'chattext') chat.text = value;
   if (id === 'neu-spitzname') neu.spitzname = value;
   if (id === 'zimmer' && !e.target.dataset.id) neu.ort = value;
   if (id === 'platz' && !e.target.dataset.id) neu.platz = value;
   if (id === 'reise-name' && !reise().id) entwurf.name = value;
   if (id === 'name') { neu.text = value; document.getElementById('vorschlaege').innerHTML = vorschlaege(value); }
 });
+inhalt.addEventListener('keydown', abgefangen(async (e) => { if (e.target.id === 'chattext' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); await chatSenden(); } }));
 inhalt.addEventListener('change', abgefangen(async (e) => {
   const f = e.target;
+  if (f.id === 'chatfoto' && f.files[0]) return chatFoto(f.files[0]);
+  if (f.id === 'ki') {
+    if (f.checked && !kiSchluessel) { f.checked = false; return gehe('ki'); }
+    daten.ki = f.checked; await sichern(); const y = scrollY; await zeigen(); scrollTo(0, y); return;
+  }
   if (f.id === 'fotowahl' && f.files[0]) return fotoVerarbeiten(f.files[0]);
   if (f.id === 'wiederherstellen' && f.files[0]) { await wiederherstellen(f.files[0]); f.value = ''; return; }
   if (f.name === 'thema') { daten.thema = gueltig(f.value); themaAnwenden(daten.thema, daten.maske); randfarbe(); document.getElementById('strobokasten').hidden = daten.thema !== 'brat'; document.getElementById('maskenkasten').hidden = daten.thema !== 'puppy'; await sichern(); return; }
@@ -853,7 +948,7 @@ try {
   if (!daten.urlaube) { daten.urlaube = daten.urlaub ? [{ id: 'u1', name: '', ...daten.urlaub }] : []; delete daten.urlaub; } // bis Dezember 2026 gab es nur einen
   k.orteOrdnen(daten);
   if (!daten.gesendet?.zeilen) daten.gesendet = null;
-  schluessel = (await lesen('schluessel')) || '';
+  schluessel = (await lesen('schluessel')) || ''; kiSchluessel = (await lesen('kiSchluessel')) || '';
   ansprache(daten.anrede, daten.rufname); themaAnwenden(daten.thema, daten.maske);
   if (huelle && !await antwortenHolen()) planAbgeben();
   if (androidBrowser) huellenummer = await neuesteHuelle();
@@ -869,7 +964,7 @@ try {
 if ('serviceWorker' in navigator) {
   const sw = navigator.serviceWorker;
   let warVersorgt = Boolean(sw.controller), neueFassung = false;
-  const frei = () => !neu && !document.querySelector('dialog, .licht') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
+  const frei = () => !neu && !chat?.laeuft && !chat?.text && !chat?.foto && !document.querySelector('dialog, .licht') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
   sw.addEventListener('controllerchange', () => {
     if (!warVersorgt) { warVersorgt = true; return; } // allererster Start, nichts Neues
     neueFassung = true;
