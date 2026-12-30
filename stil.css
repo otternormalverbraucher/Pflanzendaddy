@@ -219,7 +219,7 @@ dialog{width:min(360px,calc(100vw - 32px));border:3px solid var(--rand);border-r
  & .regen{color:#0a0a0a}& .blass{filter:grayscale(1)}
  & .mitfoto h1{text-shadow:0 0 1.5px #fff}
 }
-/* Theme „Christmas Diva“ */
+/* Theme „Santa Daddy“ */
 @font-face{font-family:"Berkshire Swash";font-weight:400;font-display:swap;src:url(schrift/berkshire-swash-400.woff2)}
 .lichter{position:absolute;left:0;right:0;top:calc(66px + env(safe-area-inset-top));width:100%;height:46px;pointer-events:none}
 .birne{animation:birne 2.8s ease-in-out infinite}.birne:nth-child(even){animation-delay:-1.4s}@keyframes birne{0%,100%{opacity:1}50%{opacity:.45}}

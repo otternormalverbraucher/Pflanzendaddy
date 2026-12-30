@@ -13,7 +13,7 @@ const server = http.createServer((q, r) => { const f = path.join(wurzel, q.url.s
     if (q.headers().authorization !== 'Bearer gsk_gut') return r.fulfill({ status: 401, headers: kopf, json: { error: { code: 'invalid_api_key' } } });
     if (q.url().endsWith('/models')) return r.fulfill({ status: 200, headers: kopf, json: { data: [] } });
     if (naechste) { const n = naechste; naechste = null; return r.fulfill({ headers: kopf, ...n }); }
-    return r.fulfill({ status: 200, headers: kopf, json: { choices: [{ message: { content: 'Oh, Daddy, **Moni** hat es wohl etwas zu nass.\n\n1. Steck den Finger 3 cm tief in die Erde.\n2. Ist sie noch feucht, warte mit dem Gießen.\n3. Kipp Wasser im Übertopf weg.\n\nEin einzelnes gelbes Blatt unten ist normal <b>.' } }] } });
+    return r.fulfill({ status: 200, headers: kopf, json: { choices: [{ message: { content: 'Oh, Honey, **Moni** hat es wohl etwas zu nass.\n\n1. Steck den Finger 3 cm tief in die Erde.\n2. Ist sie noch feucht, warte mit dem Gießen.\n3. Kipp Wasser im Übertopf weg.\n\nEin einzelnes gelbes Blatt unten ist normal <b>.' } }] } });
   });
   const text = (t) => s.getByText(t).first().waitFor(), weg = async (q) => assert.equal(await s.locator(q).count(), 0, q), foto = async (n) => { await s.waitForTimeout(400); assert.ok(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${n} zu breit`); if (ordner) await s.screenshot({ path: `${ordner}/frag-${n}.png` }); };
   await s.goto(url); await s.click('[data-tu=ohne-installation]'); await s.click('[data-tu=loslegen]'); await text('Hier stehen bald');

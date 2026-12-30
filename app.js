@@ -1,6 +1,6 @@
 import * as k from './kern.js';
 import { GRUPPEN } from './arten.js';
-import { ANREDEN, anrede, ansprache, blase, DIVEN, hallo, losgehts, lob, probetext, rufnameSauber, huellentexte, mitteilungstext, spruch, sprueche, urlaubsblase } from './texte.js';
+import { ANREDEN, anrede, ansprache, anredeGueltig, blase, hallo, losgehts, lob, probetext, rufnameSauber, huellentexte, mitteilungstext, spruch, sprueche, urlaubsblase } from './texte.js';
 import { MASKEN, THEMEN, gueltig, maskeGueltig, themaAnwenden } from './themen.js';
 import { mengentext, alsPdf, seiten, wo } from './liste.js';
 import { cocktail, daddy, farbe, ic, lichterkette, party, pflanzenbild, rahmenbild, regen, RUHE, strobo, stroboAus, wachszweig } from './zeichnung.js';
@@ -38,7 +38,7 @@ const schreiben = async (werte) => { await ablegen(werte); if (werte.daten) plan
 const sichern = () => schreiben({ daten });
 const pflanzeVon = (id) => daten.pflanzen.find((p) => p.id === id);
 const einst = () => ({ giessen: true, duengen: true, adhs: 'aus', ...daten.mitteilung, uhrzeit: daten.uhrzeit });
-const PROBE = () => `${k.MARKE} ${probetext()}`;
+const PROBE = () => `${k.MARKE} ${probetext(daten.thema)}`;
 const huellenstatus = () => JSON.parse(huelle.status());
 const mitteilungGewollt = () => daten.kurzbefehl && !daten.mitteilung?.aus;
 const mitteilungAn = () => mitteilungGewollt() && (!huelle || huellenstatus().erlaubt);
@@ -274,7 +274,7 @@ const ansichten = {
     const alle = k.alleAufgaben(daten.pflanzen), t = heute(), l = k.laune(daten.pflanzen, t);
     const durst = alle.filter((a) => a.faellig <= t && a.art === 'giessen'), hunger = alle.filter((a) => a.faellig <= t && a.art === 'duengen');
     const spaeter = alle.filter((a) => a.faellig > t).slice(0, 12);
-    const [titel, satz] = alle.length ? blase(l, durst.length, hunger.length, t, daten.thema) : [hallo(), 'Hier stehen bald deine Aufgaben.'];
+    const [titel, satz] = alle.length ? blase(l, durst.length, hunger.length, t, daten.thema) : [hallo(daten.thema), 'Ich bin Daddy. Hier stehen bald deine Aufgaben.'];
     const fertig = daten.pflanzen.flatMap((p) => k.ARTEN.filter((art) => k.letzter(p, art)?.tag === t).map((art) => ({ p, art })));
     const liste = (name, a) => (a.length ? `<h2>${name}</h2><ul class="durst">${a.map(karte).join('')}</ul>` : '');
     return `<section class="held l-${l}"><div class="oben"><b class="marke">plant daddy</b>${obenknoepfe()}</div>${lichterkette()}
@@ -287,9 +287,9 @@ const ansichten = {
   pflanzen() {
     const p = [...daten.pflanzen];
     if (geht) p.splice(geht.platz, 0, geht.p);
-    return seite(`<h1>Deine ${DIVEN.viele}</h1>${p.length ? '' : '<p>Noch keine Pflanzen. Fotografiere deine erste, um Pflegetipps und Termine zu bekommen.</p>'}
+    return seite(`<h1>Deine Divas</h1>${p.length ? '' : '<p>Noch keine Pflanzen. Fotografiere deine erste, um Pflegetipps und Termine zu bekommen.</p>'}
       <ul class="gitter">${p.map((x) => `<li class="${x.id === neueId ? 'waechst' : ''} ${x === geht?.p ? 'sashay' : ''}"><a class="${ton(x)}" href="#pflanze/${x.id}"><span class="buehne">${bild(x)}</span><b>${h(k.pflanzenname(x))}</b><span>${h(x.deutsch)}, ${h(wo(x))}</span>${balken(x)}<small>${durstig(x) ? 'Thirsty' : `Gießen: ${wann(x.aufgaben.giessen.faellig)}`}</small></a></li>`).join('')}
-      <li><a href="#neu" class="dazu">${ic('plus')}<span>${DIVEN.neue}</span></a></li></ul>`);
+      <li><a href="#neu" class="dazu">${ic('plus')}<span>Neue Diva</span></a></li></ul>`);
   },
 
   async pflanze(id) {
@@ -380,7 +380,7 @@ const ansichten = {
         <p>${RUHE() ? `Auf diesem ${GERAET} ${huelle ? 'sind Animationen ausgeschaltet' : 'ist „Bewegung reduzieren“ eingeschaltet'}. Das Stroboskop bleibt deshalb aus.` : 'Achtung: 2 Sekunden lang zehn Lichtblitze pro Sekunde. Das kann bei lichtempfindlichen Menschen Anfälle auslösen, auch beim ersten Mal. Tippen beendet es sofort.'}</p></div>
       <fieldset id="maskenkasten" class="ruhig" ${gueltig(daten.thema) === 'puppy' ? '' : 'hidden'}><legend class="nurlaut">Farbe der Maske</legend><b aria-hidden="true">Farbe der Maske</b><div class="masken">${MASKEN.map(([id, name, f]) => `<label><input type="radio" name="maske" value="${id}" ${id === maskeGueltig(daten.maske) ? 'checked' : ''}><span><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="${f}" stroke="var(--strich)" stroke-width="2.500"/></svg>${name}</span></label>`).join('')}</div></fieldset>
       <p class="tipp">Weitere Themes kommen später dazu.</p>
-      <h2>So nennt dich Daddy</h2><fieldset><legend class="nurlaut">Anrede</legend><div class="zeiten">${ANREDEN.map((a) => `<label><input type="radio" name="anrede" value="${a.id}" ${a.id === (daten.anrede || 'daddy') ? 'checked' : ''}><span><b>${a.name}</b>${a.text}</span></label>`).join('')}</div></fieldset>
+      <h2>So nennt dich Daddy</h2><fieldset><legend class="nurlaut">Anrede</legend><div class="zeiten">${ANREDEN.map((a) => `<label><input type="radio" name="anrede" value="${a.id}" ${a.id === daten.anrede ? 'checked' : ''}><span><b>${a.name}</b>${a.text}</span></label>`).join('')}</div></fieldset>
       <label class="feldname abstand" id="rufnamefeld" ${daten.anrede === 'name' ? '' : 'hidden'}>Dein Name<input id="rufname" value="${h(daten.rufname)}" maxlength="20" autocomplete="given-name"></label><p class="tipp" id="anredeprobe" role="status">${h(anredeprobe())}</p>
       <h2>Mitteilungen</h2><a class="zeile" href="#mitteilungen">${ic('glocke', mitteilungAn())}<span class="wer"><b>${mitteilungAn() ? 'An' : 'Aus'}</b><small>${mitteilungAn() ? `${uhr(daten.uhrzeit)}, ${STUFE.find(([s]) => s === einst().adhs)[1]}` : 'Tippen zum Einrichten'}</small></span></a>
       <h2>Fotoerkennung</h2><label class="feldname">Schlüssel von Pl@ntNet<input id="schluessel" type="password" autocomplete="off" value="${h(schluessel)}"></label>
@@ -447,7 +447,7 @@ const ansichten = {
     if (id && !p) return ansichten.pflanze(id);
     if (chat?.id !== id) { const liste = (await lesen(`chat-${id}`)) || []; if (chat?.id !== id) chat = { id, liste, text: '', foto: null, laeuft: false, fehler: '' }; }
     const name = p && h(k.pflanzenname(p)), letzte = chat.liste.findLastIndex((n) => n.von === 'daddy');
-    const ideen = p ? ['Wie geht es ihr auf dem Foto?', 'Steht sie hier hell genug?', 'Wann soll ich sie umtopfen?', 'Was bedeuten gelbe Blätter?'] : [`${DIVEN.eine === 'Ein Girl' ? 'Welches Girl' : 'Welche Diva'} braucht mehr Licht?`, 'Muss ich im Winter weniger gießen?', 'Kleine Fliegen in der Erde, was tun?', 'Welche Pflanze passt ins dunkle Bad?'];
+    const ideen = p ? ['Wie geht es ihr auf dem Foto?', 'Steht sie hier hell genug?', 'Wann soll ich sie umtopfen?', 'Was bedeuten gelbe Blätter?'] : ['Welche Diva braucht mehr Licht?', 'Muss ich im Winter weniger gießen?', 'Kleine Fliegen in der Erde, was tun?', 'Welche Pflanze passt ins dunkle Bad?'];
     return `<div class="chat"><div class="chatkopf"><a class="rund" href="#${p ? `pflanze/${id}` : 'heute'}" aria-label="Zurück">${ic('zurueck')}</a><h1 class="wer"><b>Frag Daddy</b><small>${p ? `Es geht um ${name}` : 'Alles rund um deine Pflanzen'}</small></h1>${chat.liste.length && !chat.laeuft ? '<button class="chatneu" data-tu="chatNeu">Neu</button>' : ''}</div>
       ${chat.liste.length ? `<div class="chatverlauf">${chat.liste.map((n, i) => (n.von === 'ich' ? `<div class="ich"><span class="nurlaut">Du:</span>${n.foto ? `<img src="${h(n.foto)}" alt="Dein Foto">` : ''}${h(n.text)}</div>` : `<div class="er">${i === letzte && !chat.laeuft ? kopfbild() : ''}<div><span class="nurlaut">Daddy:</span>${ki.alsHtml(n.text, h)}</div></div>`)).join('')}
         ${chat.laeuft ? `<div class="er denkt" role="status">${kopfbild()}<div><span class="nurlaut">Daddy denkt nach</span><i></i><i></i><i></i></div></div>` : ''}</div>`
@@ -505,7 +505,7 @@ async function chatSenden() {
   c.laeuft = false;
   if (da()) await zeigen();
 }
-const anredeprobe = () => `Zum Beispiel: „${hallo()}“`;
+const anredeprobe = () => `Zum Beispiel: „${hallo(daten.thema)}“`;
 const obenknoepfe = () => `<div class="rechts"><a href="#mitteilungen" class="rund ${mitteilungAn() ? 'an' : ''}" aria-label="Mitteilungen, ${mitteilungAn() ? 'an' : 'aus'}">${ic('glocke')}</a><a href="#urlaub" class="rund ${['abreise', 'weg', 'zurueck'].includes(phase()) ? 'an' : ''}" aria-label="Urlaub">${ic('koffer')}</a></div>`;
 /** Zimmer und genauer Ort darin. Gespeichert als „ort“ (Zimmer) und „platz“ (Ort), damit ältere Einträge gültig bleiben.
  * Schon benutzte Angaben werden vorgeschlagen, damit sie überall gleich heißen. */
@@ -840,7 +840,7 @@ async function wiederherstellen(datei) {
   daten.orteNeu = s.daten.orteNeu === true; k.orteOrdnen(daten);
   daten.pflanzen.forEach(k.pflegeSauber);
   ordnen();
-  daten.maske = maskeGueltig(s.daten.maske); daten.anrede = ANREDEN.some((a) => a.id === s.daten.anrede) ? s.daten.anrede : daten.anrede; daten.rufname = rufnameSauber(s.daten.rufname || daten.rufname);
+  daten.maske = maskeGueltig(s.daten.maske); daten.anrede = anredeGueltig(s.daten.anrede) || daten.anrede; daten.rufname = rufnameSauber(s.daten.rufname || daten.rufname);
   ansprache(daten.anrede, daten.rufname); themaAnwenden(daten.thema, daten.maske);
   await schreiben({ ...weg, ...fotos, daten });
   gehe('pflanzen'); sagen('Sicherung eingelesen.');
@@ -872,7 +872,7 @@ inhalt.addEventListener('change', abgefangen(async (e) => {
   }
   if (f.id === 'fotowahl' && f.files[0]) return fotoVerarbeiten(f.files[0]);
   if (f.id === 'wiederherstellen' && f.files[0]) { await wiederherstellen(f.files[0]); f.value = ''; return; }
-  if (f.name === 'thema') { daten.thema = gueltig(f.value); themaAnwenden(daten.thema, daten.maske); randfarbe(); document.getElementById('strobokasten').hidden = daten.thema !== 'brat'; document.getElementById('maskenkasten').hidden = daten.thema !== 'puppy'; await sichern(); return; }
+  if (f.name === 'thema') { daten.thema = gueltig(f.value); document.getElementById('anredeprobe').textContent = anredeprobe(); themaAnwenden(daten.thema, daten.maske); randfarbe(); document.getElementById('strobokasten').hidden = daten.thema !== 'brat'; document.getElementById('maskenkasten').hidden = daten.thema !== 'puppy'; await sichern(); return; }
   if (f.name === 'maske') { daten.maske = maskeGueltig(f.value); themaAnwenden(daten.thema, daten.maske); randfarbe(); await sichern(); return; }
   if (f.name === 'anrede' || f.id === 'rufname') {
     if (f.id === 'rufname') f.value = daten.rufname = rufnameSauber(f.value); else { daten.anrede = f.value; document.getElementById('rufnamefeld').hidden = f.value !== 'name'; }
@@ -947,6 +947,7 @@ try {
   daten = (await lesen('daten')) || { pflanzen: [], uhrzeit: '09:00', kurzbefehl: false, gestartet: false };
   if (!daten.urlaube) { daten.urlaube = daten.urlaub ? [{ id: 'u1', name: '', ...daten.urlaub }] : []; delete daten.urlaub; } // bis Dezember 2026 gab es nur einen
   k.orteOrdnen(daten);
+  daten.anrede = anredeGueltig(daten.anrede);
   if (!daten.gesendet?.zeilen) daten.gesendet = null;
   schluessel = (await lesen('schluessel')) || ''; kiSchluessel = (await lesen('kiSchluessel')) || '';
   ansprache(daten.anrede, daten.rufname); themaAnwenden(daten.thema, daten.maske);

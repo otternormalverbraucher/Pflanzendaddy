@@ -8,10 +8,10 @@ const netz = (f) => { const alt = globalThis.fetch, l = []; globalThis.fetch = a
 const antwort = (t) => [200, { choices: [{ message: { content: t } }] }];
 
 test('Anweisung kennt Pflanze, Anrede und Grenzen', () => {
-  const x = anweisung({ pflanze: p, pflanzen: [p], heute: '2026-12-30', anrede: 'Diva', thema: 'domtop' });
-  for (const t of ['Moni', 'Fensterblatt', 'Bad', 'Ohne Abflussloch', 'Heizung in der Nähe', '24. Dezember 2026 gegossen', '3. Januar 2027', '„Diva“', 'streng', '30. Dezember 2026', 'keine Termine', 'Giftnotruf']) assert.ok(x.includes(t), t);
+  const x = anweisung({ pflanze: p, pflanzen: [p], heute: '2026-12-30', anrede: 'Queen', thema: 'domtop' });
+  for (const t of ['Moni', 'Fensterblatt', 'Bad', 'Ohne Abflussloch', 'Heizung in der Nähe', '24. Dezember 2026 gegossen', '3. Januar 2027', '„Queen“', 'streng', '30. Dezember 2026', 'keine Termine', 'Giftnotruf']) assert.ok(x.includes(t), t);
   assert.doesNotMatch(x, /undefined|null|\[object/);
-  assert.match(anweisung({ pflanzen: [p], heute: '2026-12-30', anrede: 'Daddy', thema: 'standard' }), /- Moni: Fensterblatt/); assert.match(anweisung({ pflanzen: [], heute: '2026-12-30', anrede: 'Daddy' }), /keine Pflanze eingetragen/);
+  assert.match(anweisung({ pflanzen: [p], heute: '2026-12-30', anrede: 'King', thema: 'standard' }), /- Moni: Fensterblatt/); assert.match(anweisung({ pflanzen: [], heute: '2026-12-30', anrede: 'King' }), /keine Pflanze eingetragen/);
 });
 test('Nur das neueste Foto und die letzten Nachrichten gehen mit', () => {
   const l = [{ von: 'ich', text: 'alt', foto: 'data:1' }, { von: 'daddy', text: 'a' }, { von: 'ich', text: 'neu', foto: 'data:2' }];
