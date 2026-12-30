@@ -1,3 +1,4 @@
+import { flagge } from './flaggen.js';
 // Neues Theme: hier eintragen und in stil.css einen Farbblock [data-thema="…"] ergänzen. Mehr ist nicht nötig.
 export const THEMEN = [
   { id: 'standard', name: 'Standard', text: 'Creme, Pink und Terrakotta' },
@@ -6,6 +7,7 @@ export const THEMEN = [
   { id: 'domtop', name: 'Dom-Top-Daddy', text: 'Lack, Leder und klare Ansagen' },
   { id: 'puppy', name: 'Puppy Modus', text: 'Maske, Halsband und viel Wuff' },
   { id: 'brat', name: 'Brat Summer', text: 'Grell, klein geschrieben, Sonnenbrille' },
+  { id: 'pride', name: 'Pride Daddy', text: '20 Flaggen und zu jeder eine Person' },
 ];
 export const gueltig = (id) => (THEMEN.some((t) => t.id === id) ? id : 'standard');
 /** Farben der Puppymaske. Alle hell genug für dunkle Schrift. */
@@ -13,9 +15,13 @@ export const MASKEN = [['rot', 'Rot', '#f2595c'], ['orange', 'Orange', '#ff8a2a'
 export const maskeGueltig = (id) => (MASKEN.some(([m]) => m === id) ? id : 'blau');
 /** Mischt eine Farbe mit Weiß. */
 const hell = (f, anteil) => `#${[1, 3, 5].map((i) => Math.round(255 - (255 - parseInt(f.slice(i, i + 2), 16)) * anteil).toString(16).padStart(2, '0')).join('')}`;
-export function themaAnwenden(id, maske) {
-  const f = MASKEN.find(([m]) => m === maskeGueltig(maske))[2], farben = [f, hell(f, 0.62), hell(f, 0.4), hell(f, 0.24)];
-  document.documentElement.dataset.thema = gueltig(id);
-  ['', '-held', '-hell', '-blass'].forEach((n, i) => document.documentElement.style.setProperty(`--maske${n}`, farben[i]));
-  try { localStorage.setItem('thema', gueltig(id)); localStorage.setItem('maske', farben.join(' ')); } catch { /* nur für den schnellen Start */ }
+export function themaAnwenden(id, maske, fahne) {
+  const wurzel = document.documentElement, f = flagge(fahne), toene = (x) => [x, hell(x, 0.62), hell(x, 0.4), hell(x, 0.24)];
+  wurzel.dataset.thema = gueltig(id); wurzel.dataset.flagge = f.id;
+  try { localStorage.setItem('thema', gueltig(id)); } catch { /* nur für den schnellen Start */ }
+  for (const [name, farben] of [['maske', toene(MASKEN.find(([m]) => m === maskeGueltig(maske))[2])], ['flagge', toene(f.farbe)]]) {
+    ['', '-held', '-hell', '-blass'].forEach((n, i) => wurzel.style.setProperty(`--${name}${n}`, farben[i]));
+    try { localStorage.setItem(name, farben.join(' ')); } catch { /* siehe oben */ }
+  }
+  wurzel.style.setProperty('--streifen', `linear-gradient(90deg,${(f.zeichen === 'ring' ? ['#ffd800', '#7902aa', '#ffd800'] : f.streifen).map((x, i, l) => `${x} ${100 * i / l.length}% ${100 * (i + 1) / l.length}%`).join(',')})`);
 }

@@ -36,6 +36,12 @@
  --gruen:#6fbe78;--pink:var(--maske);--terra:#dd7448;--gelb:#e4e0d6;
  --ton-0:var(--maske-hell);--ton-1:#ece8df;--ton-2:var(--maske-blass);--ton-3:#e2e5ea;
  --haut:#ffe2c8;--held-froh:var(--maske-held);--held-bestimmt:var(--maske-held);--held-nervoes:var(--maske-hell);--held-panisch:var(--maske);--held-urlaub:var(--maske-hell)}
+[data-thema=pride]{color-scheme:light;
+ --grund:#fdf8f1;--karte:#fff;--ink:#14161a;--leise:#565b63;--linie:#dcd9d2;--rand:#14161a;--spaet:#a8321a;
+ --tief:#23262c;--auf-tief:#fff;--strich:#14161a;--auf-ton:#14161a;
+ --gruen:#6fbe78;--pink:var(--flagge);--terra:#dd7448;--gelb:#e4e0d6;
+ --ton-0:var(--flagge-hell);--ton-1:#ece8df;--ton-2:var(--flagge-blass);--ton-3:#e2e5ea;
+ --haut:#ffe2c8;--held-froh:var(--flagge-held);--held-bestimmt:var(--flagge-held);--held-nervoes:var(--flagge-hell);--held-panisch:var(--flagge);--held-urlaub:var(--flagge-hell)}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--grund);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--grund);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;transition:background .3s,color .3s}
@@ -324,3 +330,24 @@ dialog{width:min(360px,calc(100vw - 32px));border:3px solid var(--rand);border-r
 @keyframes pose{0%,24.9%{transform:rotate(-4deg)}25%,49.9%{transform:translateY(-26px) rotate(3deg)}50%,74.9%{transform:rotate(5deg)}75%,100%{transform:translateY(-26px) rotate(-3deg)}}
 @keyframes kopfpose{0%,24.9%{transform:rotate(-9deg)}25%,49.9%{transform:rotate(7deg)}50%,74.9%{transform:rotate(11deg)}75%,100%{transform:rotate(-5deg)}}
 @media(prefers-reduced-motion:reduce){.licht{display:none}}
+
+/* Theme „Pride Daddy“ */
+.flaggen{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.flaggen span{padding:6px 2px 8px;gap:0}.masken .kachel{width:100%;height:auto;margin-bottom:4px}.flaggen b{font-size:14px;overflow-wrap:anywhere;text-align:center;line-height:1.2}.flaggen small{font-size:13px;color:var(--leise);font-weight:400}#flaggenkasten{margin-top:12px;padding-top:14px;padding-bottom:14px}#flaggenkasten>p{margin:12px 0 0;font-size:14px;color:var(--leise)}
+.staunt{display:none}:is(.l-nervoes,.l-panisch) .staunt{display:block}:is(.l-nervoes,.l-panisch) .lacht{display:none}
+.freund{position:absolute;left:-12px;bottom:-3px;height:128px;z-index:0;overflow:visible}
+:root[data-thema=pride]{
+ & .held{border-bottom:0;padding-bottom:16px}
+ & .held::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-conic-gradient(from 0deg at 74% 62%,rgb(255 255 255/.34) 0 11.250deg,transparent 11.250deg 22.500deg)}
+ & .held::after{content:"";position:absolute;inset:auto 0 0;height:16px;background:var(--streifen);border:solid var(--strich);border-width:3px 0;z-index:2}
+ & :is(.oben,.szene,.willkommen>*){position:relative}
+ & .monat i:not(.duengen),& .legende i.giessen,& .marke-art:not(.duengen){background:#23262c;color:#fff}
+ & :is(.zeiten,.wahl) :checked+span{background:#23262c;color:#fff}
+ & .stempel{background:#fff;color:#14161a;border-color:#14161a;outline:10px solid var(--flagge);font-family:"Courier Prime","Courier New",monospace;text-transform:none;border-radius:22px;box-shadow:none}
+ & .fragpille{bottom:8px}
+ & .fahne{transform-origin:124px 100px;animation:schwenken 2.200s ease-in-out infinite}& .l-froh .fahne{animation-duration:1s}& .l-panisch .fahne{animation-duration:.5s}
+ & .l-froh .person{animation:huepfen .8s cubic-bezier(.3,0,.6,1) infinite;transform-origin:62px 140px}
+ & .l-froh .kopf{animation:schief 3.200s ease-in-out infinite}
+ & .glitzer path{animation:denkt 1.800s infinite}& .glitzer path:nth-child(2n){animation-delay:.5s}& .glitzer path:nth-child(3n){animation-delay:.9s}
+ & .l-urlaub .kranz{display:none}
+}
+@keyframes schwenken{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(8deg)}}

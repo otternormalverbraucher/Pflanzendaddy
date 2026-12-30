@@ -16,7 +16,10 @@ export function ansprache(id, name) {
   const n = rufnameSauber(name), a = anredeGueltig(id);
   wer = a === 'name' ? (n ? { id: a, du: n, lob: `Good Job, ${n}`, kurz: n } : { ...HONEY, id: a }) : ANREDEN.find((x) => x.id === a) || HONEY;
 }
-export const lob = (thema) => (thema === 'puppy' ? 'Good Pup' : wer.lob);
+let freund = 'Sam';
+/** Name der Person zur Flagge, nur im Theme „Pride Daddy“. */
+export const freundIst = (name) => { freund = name; };
+export const lob = (thema) => (thema === 'pride' ? 'Proud!' : thema === 'puppy' ? 'Good Pup' : wer.lob);
 export const probetext = (thema) => `Hi ${anrede(thema)}, es klappt`;
 export const losgehts = () => (wer.id === 'name' ? 'Let’s go!' : `Let’s go, ${wer.du}!`);
 export const hallo = (thema) => `Hey, ${anrede(thema)}!`;
@@ -72,8 +75,20 @@ function wuff(laune, durstig, hungrig) {
   if (laune === 'nervoes') return ['*schnüffel*', 'Hier riecht es nach trockener Erde.'];
   return durstig ? [`Wuff! ${divas(durstig)} thirsty`, 'Los, wir holen die Gießkanne!'] : [`Wuff! ${divas(hungrig)} hungry`, 'Zeit für ein Leckerli.'];
 }
+/** Theme „Pride Daddy“ */
+const PRIDE = {
+  gegossen: [(n) => `${n} strahlt in allen Farben`, (n) => `${freund} jubelt: ${n} ist hydrated`, (n) => `Love is love, und ${n} liebt Wasser`],
+  alle: [(n) => `${n} Divas versorgt. ${freund} schwenkt die Flagge!`],
+  geduengt: [(n) => `Glow-up mit Glitzer: ${n}`, (n) => `${n} ist satt und sehr proud`],
+};
+function parade(laune, durstig, hungrig, tag) {
+  if (laune === 'froh') return tagesspruch([['Alle versorgt, alle proud', `${freund} schwenkt schon die Flagge.`], ['Volle Pracht!', `Ab zur Parade, ${wer.du}.`], ['So geht Liebe', `${freund} und ich sind stolz auf dich.`]], tag);
+  if (laune === 'panisch') return ['Parade, stopp!', durstig === 1 ? 'Eine Diva ist thirsty!' : 'Alle sind thirsty!'];
+  if (laune === 'nervoes') return [`${divas(durstig)} thirsty`, `${freund} sucht schon die Kanne.`];
+  return durstig ? [`${divas(durstig)} thirsty`, 'Erst gießen, dann Parade.'] : [`${divas(hungrig)} hungry`, 'Erst Dinner, dann Parade.'];
+}
 export const anrede = (thema) => (thema === 'domtop' ? wer.kurz : wer.du);
-export const sprueche = (thema) => (thema === 'domtop' ? DOM : thema === 'puppy' ? PUPPY : { gegossen: GEGOSSEN, alle: ALLE_GEGOSSEN, geduengt: GEDUENGT });
+export const sprueche = (thema) => (thema === 'domtop' ? DOM : thema === 'puppy' ? PUPPY : thema === 'pride' ? PRIDE : { gegossen: GEGOSSEN, alle: ALLE_GEGOSSEN, geduengt: GEDUENGT });
 function befehl(laune, durstig, hungrig, tag) {
   if (laune === 'froh') return tagesspruch(domlob(), tag);
   const n = durstig || hungrig, zahl = ['', 'Eine', 'Zwei', 'Drei', 'Vier', 'Fünf'][n] || n;
@@ -84,6 +99,7 @@ function befehl(laune, durstig, hungrig, tag) {
 export function blase(laune, durstig, hungrig, tag, thema) {
   if (thema === 'domtop') return befehl(laune, durstig, hungrig, tag);
   if (thema === 'puppy') return wuff(laune, durstig, hungrig);
+  if (thema === 'pride') return parade(laune, durstig, hungrig, tag);
   const eigen = SATZ[thema]?.[laune];
   if (eigen) return laune === 'froh' ? [eigen[0], typeof eigen[1] === 'function' ? eigen[1](tag) : eigen[1]] : [blase(laune, durstig, hungrig, tag)[0], eigen];
   if (laune === 'froh') return tagesspruch(allesErledigt(), tag);

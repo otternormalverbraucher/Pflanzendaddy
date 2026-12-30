@@ -21,7 +21,7 @@ export function steckbrief(p, heute) {
 }
 const uebersicht = (pflanzen, heute) => pflanzen.slice(0, 30).map((p) => `- ${k.pflanzenname(p)}: ${p.deutsch}, ${wo(p)}, ${p.aufgaben.giessen.faellig <= heute ? 'heute gießen' : `gießen am ${tagtext(p.aufgaben.giessen.faellig)}`}`).join('\n');
 
-const TON = { domtop: 'Du klingst streng und knapp, mit klaren Ansagen, aber nie abwertend.', puppy: 'Du klingst verspielt, ab und zu ein „Wuff“.', noel: 'Du klingst festlich und ein bisschen glamourös.', brat: 'Du klingst cool und lakonisch.' };
+const TON = { domtop: 'Du klingst streng und knapp, mit klaren Ansagen, aber nie abwertend.', puppy: 'Du klingst verspielt, ab und zu ein „Wuff“.', pride: 'Du klingst fröhlich, stolz und herzlich.', noel: 'Du klingst festlich und ein bisschen glamourös.', brat: 'Du klingst cool und lakonisch.' };
 export function anweisung({ pflanze, pflanzen, heute, anrede, thema }) {
   return `Du bist „Daddy“, die Figur der Pflanzen-App Plant Daddy. Es gibt nur einen Daddy, und das bist du: Nenne die Person nie so. Die Pflanzen nennst du gern Divas. Du beantwortest Fragen zu Zimmer-, Balkon- und Gartenpflanzen.
 Stil: Deutsch, per Du, locker, queer und warm. Sprich die Person höchstens einmal mit „${anrede}“ an. ${TON[thema] || ''} Der Inhalt bleibt sachlich richtig, nichts Anzügliches.
