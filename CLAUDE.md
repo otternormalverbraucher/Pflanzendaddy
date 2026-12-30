@@ -27,7 +27,7 @@ Private Pflanzenpflege-App, deutsch. Web-App fürs iPhone, dazu eine eigene Andr
 - Keine Gedankenstriche in Texten.
 - Themes: `standard`, `dunkel`, `noel` (Christmas Diva), `domtop` (Dom-Top-Daddy: Leder, Befehlston, „Good Boy“, schmaler Jockstrap statt Hose), `puppy` (Puppy Modus: Maske, Halsband, zwölf Farben in `themen.js`, „Good Pup“), `brat` (Brat Summer: Stroboskop nur nach Einschalten, 2 Sekunden).
 - Anrede wählbar (`ANREDEN` in `texte.js`): Daddy, Diva, Icon (nonbinär) oder Name. Voreinstellung Daddy. Bei „Diva“ heißen die Pflanzen Girls (`DIVEN`). Neue Texte nie mit fester Anrede schreiben. Die Figur heißt immer Daddy.
-- Daddy hält die Pflanze immer vor den Schritt, nichts Explizites. Keine echten Namen, Fotos, Songtexte oder fremden Werke.
+- Daddy hält die Pflanze immer vor den Schritt, nichts Explizites. Keine echten Namen, Fotos, Songtexte oder fremden Werke. Einzige gewünschte Ausnahme: der Seitenhieb auf Elon Musk (Groq, nicht Grok) in der Einrichtung von Frag Daddy, ironisch, ohne Beschimpfung.
 
 ## Ablauf bei Änderungen
 1. Ändern. Bei jeder Änderung an der Web-App den Lagernamen in `sw.js` hochzählen, neue Dateien dort eintragen.
