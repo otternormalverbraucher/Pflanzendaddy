@@ -332,9 +332,8 @@ dialog{width:min(360px,calc(100vw - 32px));border:3px solid var(--rand);border-r
 @media(prefers-reduced-motion:reduce){.licht{display:none}}
 
 /* Theme „Pride Daddy“ */
-.flaggen{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.flaggen span{padding:6px 2px 8px;gap:0}.masken .kachel{width:100%;height:auto;margin-bottom:4px}.flaggen b{font-size:14px;overflow-wrap:anywhere;text-align:center;line-height:1.2}.flaggen small{font-size:13px;color:var(--leise);font-weight:400}#flaggenkasten{margin-top:12px;padding-top:14px;padding-bottom:14px}#flaggenkasten>p{margin:12px 0 0;font-size:14px;color:var(--leise)}
-.staunt{display:none}:is(.l-nervoes,.l-panisch) .staunt{display:block}:is(.l-nervoes,.l-panisch) .lacht{display:none}
-.freund{position:absolute;left:-12px;bottom:-3px;height:128px;z-index:0;overflow:visible}
+.flaggen{grid-template-columns:repeat(3,minmax(0,1fr))}.flaggen span{font-size:min(14px,3.800vw)}.flaggen svg{width:72px;height:auto}#flaggenkasten{margin-top:12px;padding-top:14px;padding-bottom:14px}#flaggenkasten>p{margin:12px 0 0;font-size:14px;color:var(--leise)}
+.fahne{position:absolute;left:0;bottom:-6px;width:min(168px,43vw);overflow:visible}
 :root[data-thema=pride]{
  & .held{border-bottom:0;padding-bottom:16px}
  & .held::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-conic-gradient(from 0deg at 74% 62%,rgb(255 255 255/.34) 0 11.250deg,transparent 11.250deg 22.500deg)}
@@ -343,11 +342,10 @@ dialog{width:min(360px,calc(100vw - 32px));border:3px solid var(--rand);border-r
  & .monat i:not(.duengen),& .legende i.giessen,& .marke-art:not(.duengen){background:#23262c;color:#fff}
  & :is(.zeiten,.wahl) :checked+span{background:#23262c;color:#fff}
  & .stempel{background:#fff;color:#14161a;border-color:#14161a;outline:10px solid var(--flagge);font-family:"Courier Prime","Courier New",monospace;text-transform:none;border-radius:22px;box-shadow:none}
- & .fragpille{bottom:8px}
- & .fahne{transform-origin:124px 100px;animation:schwenken 2.200s ease-in-out infinite}& .l-froh .fahne{animation-duration:1s}& .l-panisch .fahne{animation-duration:.5s}
- & .l-froh .person{animation:huepfen .8s cubic-bezier(.3,0,.6,1) infinite;transform-origin:62px 140px}
+ & .szene{height:376px}& .fragpille{bottom:14px}
+ & .tuch{transform-origin:8px 188px;animation:schwenken 2.600s ease-in-out infinite}& .l-froh .tuch{animation-duration:1.300s}& .l-panisch .tuch{animation-duration:.6s}
  & .l-froh .kopf{animation:schief 3.200s ease-in-out infinite}
  & .glitzer path{animation:denkt 1.800s infinite}& .glitzer path:nth-child(2n){animation-delay:.5s}& .glitzer path:nth-child(3n){animation-delay:.9s}
  & .l-urlaub .kranz{display:none}
 }
-@keyframes schwenken{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(8deg)}}
+@keyframes schwenken{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}

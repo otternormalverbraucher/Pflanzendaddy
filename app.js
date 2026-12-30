@@ -1,7 +1,7 @@
 import * as k from './kern.js';
 import { GRUPPEN } from './arten.js';
-import { ANREDEN, anrede, ansprache, anredeGueltig, blase, freundIst, hallo, losgehts, lob, probetext, rufnameSauber, huellentexte, mitteilungstext, spruch, sprueche, urlaubsblase } from './texte.js';
-import { FLAGGEN, begleitung, flagge, flaggeGueltig } from './flaggen.js';
+import { ANREDEN, anrede, ansprache, anredeGueltig, blase, hallo, losgehts, lob, probetext, rufnameSauber, huellentexte, mitteilungstext, spruch, sprueche, urlaubsblase } from './texte.js';
+import { FLAGGEN, fahnenstange, flagge, flaggeGueltig, flaggenbild } from './flaggen.js';
 import { MASKEN, THEMEN, gueltig, maskeGueltig, themaAnwenden } from './themen.js';
 import { mengentext, alsPdf, seiten, wo } from './liste.js';
 import { cocktail, daddy, farbe, ic, lichterkette, party, pflanzenbild, rahmenbild, regen, RUHE, strobo, stroboAus, wachszweig } from './zeichnung.js';
@@ -279,7 +279,7 @@ const ansichten = {
     const fertig = daten.pflanzen.flatMap((p) => k.ARTEN.filter((art) => k.letzter(p, art)?.tag === t).map((art) => ({ p, art })));
     const liste = (name, a) => (a.length ? `<h2>${name}</h2><ul class="durst">${a.map(karte).join('')}</ul>` : '');
     return `<section class="held l-${l}"><div class="oben"><b class="marke">plant daddy</b>${obenknoepfe()}</div>${lichterkette()}
-      <div class="szene"><div class="blase"><h1>${titel}</h1><p>${satz}</p></div>${kiAn() ? `<a class="fragpille" href="#frag">${ic('sprechen')}Frag Daddy</a>` : ''}${freund()}${daddy()}</div></section>
+      <div class="szene"><div class="blase"><h1>${titel}</h1><p>${satz}</p></div>${kiAn() ? `<a class="fragpille" href="#frag">${ic('sprechen')}Frag Daddy</a>` : ''}${fahne()}${daddy()}</div></section>
       <div class="inhalt">${abgleichKasten()}${alle.length ? '' : '<a class="haupt" href="#neu">Pflanze hinzufügen</a>'}${zusammenKasten()}${ferien === 'geplant' && k.abstandTage(t, urlaub().von) <= 30 ? `<a class="hinweis reisezeile" href="#reise/${urlaub().id}">${ic('koffer')}<span>${h(reisename(urlaub()))} ab ${datum(urlaub().von)}</span></a>` : ''}${liste('Thirsty', durst)}${liste('Hungry', hunger)}
       ${fertig.length ? `<h2>Heute erledigt</h2><ul class="bald">${fertig.map(({ p, art }) => `<li><a href="#pflanze/${p.id}"><b>${h(k.pflanzenname(p))}</b><span>${getan(p, art)}</span></a>${ruecknahme(p, art)}</li>`).join('')}</ul>` : ''}
       ${spaeter.length ? `<h2>Demnächst</h2><ul class="bald">${spaeter.map((a) => `<li data-karte="${a.p.id}"><a href="#pflanze/${a.p.id}"><b>${h(k.pflanzenname(a.p))}</b><span>${aufgabentitel(a.p, a.art)}: ${wann(a.faellig, a.art)}</span></a>${knopfFuer(a)}</li>`).join('')}</ul>` : ''}</div>`;
@@ -380,7 +380,7 @@ const ansichten = {
       <div id="strobokasten" class="ruhig" ${gueltig(daten.thema) === 'brat' ? '' : 'hidden'}><label class="kasten"><b>Stroboskop, wenn alle gegossen sind</b><input type="checkbox" id="strobo" ${daten.strobo ? 'checked' : ''} ${RUHE() ? 'disabled' : ''}></label>
         <p>${RUHE() ? `Auf diesem ${GERAET} ${huelle ? 'sind Animationen ausgeschaltet' : 'ist „Bewegung reduzieren“ eingeschaltet'}. Das Stroboskop bleibt deshalb aus.` : 'Achtung: 2 Sekunden lang zehn Lichtblitze pro Sekunde. Das kann bei lichtempfindlichen Menschen Anfälle auslösen, auch beim ersten Mal. Tippen beendet es sofort.'}</p></div>
       <fieldset id="maskenkasten" class="ruhig" ${gueltig(daten.thema) === 'puppy' ? '' : 'hidden'}><legend class="nurlaut">Farbe der Maske</legend><b aria-hidden="true">Farbe der Maske</b><div class="masken">${MASKEN.map(([id, name, f]) => `<label><input type="radio" name="maske" value="${id}" ${id === maskeGueltig(daten.maske) ? 'checked' : ''}><span><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="${f}" stroke="var(--strich)" stroke-width="2.500"/></svg>${name}</span></label>`).join('')}</div></fieldset>
-      <fieldset id="flaggenkasten" class="ruhig" ${gueltig(daten.thema) === 'pride' ? '' : 'hidden'}><legend class="nurlaut">Flagge und Person</legend><b aria-hidden="true">Wer kommt mit zur Parade?</b><div class="masken flaggen">${FLAGGEN.map((f) => `<label><input type="radio" name="flagge" value="${f.id}" ${f.id === flaggeGueltig(daten.flagge) ? 'checked' : ''}><span>${begleitung(f, 'kachel')}<b>${f.name}</b><small>mit ${f.wer}</small></span></label>`).join('')}</div><p>Deine Wahl bleibt auf diesem ${GERAET} und in deiner Sicherung.</p></fieldset>
+      <fieldset id="flaggenkasten" class="ruhig" ${gueltig(daten.thema) === 'pride' ? '' : 'hidden'}><legend class="nurlaut">Deine Flagge</legend><b aria-hidden="true">Deine Flagge</b><div class="masken flaggen">${FLAGGEN.map((f) => `<label><input type="radio" name="flagge" value="${f.id}" ${f.id === flaggeGueltig(daten.flagge) ? 'checked' : ''}><span><svg viewBox="-1.500 -1.500 63 43" aria-hidden="true">${flaggenbild(f)}<rect width="60" height="40" fill="none" stroke="var(--strich)" stroke-width="2"/></svg>${f.name}</span></label>`).join('')}</div><p>Deine Wahl bleibt auf diesem ${GERAET} und in deiner Sicherung.</p></fieldset>
       <p class="tipp">Weitere Themes kommen später dazu.</p>
       <h2>So nennt dich Daddy</h2><fieldset><legend class="nurlaut">Anrede</legend><div class="zeiten">${ANREDEN.map((a) => `<label><input type="radio" name="anrede" value="${a.id}" ${a.id === daten.anrede ? 'checked' : ''}><span><b>${a.name}</b>${a.text}</span></label>`).join('')}</div></fieldset>
       <label class="feldname abstand" id="rufnamefeld" ${daten.anrede === 'name' ? '' : 'hidden'}>Dein Name<input id="rufname" value="${h(daten.rufname)}" maxlength="20" autocomplete="given-name"></label><p class="tipp" id="anredeprobe" role="status">${h(anredeprobe())}</p>
@@ -508,9 +508,8 @@ async function chatSenden() {
   if (da()) await zeigen();
 }
 /** Theme samt Maskenfarbe oder Flagge. */
-const aussehen = () => { themaAnwenden(daten.thema, daten.maske, daten.flagge); freundIst(flagge(daten.flagge).wer); };
-/** Die Person zur Flagge steht neben Daddy. */
-const freund = () => (gueltig(daten.thema) === 'pride' ? begleitung(flagge(daten.flagge)) : '');
+const aussehen = () => themaAnwenden(daten.thema, daten.maske, daten.flagge);
+const fahne = () => (gueltig(daten.thema) === 'pride' ? fahnenstange(flagge(daten.flagge)) : '');
 const anredeprobe = () => `Zum Beispiel: „${hallo(daten.thema)}“`;
 const obenknoepfe = () => `<div class="rechts"><a href="#mitteilungen" class="rund ${mitteilungAn() ? 'an' : ''}" aria-label="Mitteilungen, ${mitteilungAn() ? 'an' : 'aus'}">${ic('glocke')}</a><a href="#urlaub" class="rund ${['abreise', 'weg', 'zurueck'].includes(phase()) ? 'an' : ''}" aria-label="Urlaub">${ic('koffer')}</a></div>`;
 /** Zimmer und genauer Ort darin. Gespeichert als „ort“ (Zimmer) und „platz“ (Ort), damit ältere Einträge gültig bleiben.

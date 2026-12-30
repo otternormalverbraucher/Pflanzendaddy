@@ -7,7 +7,7 @@ export const THEMEN = [
   { id: 'domtop', name: 'Dom-Top-Daddy', text: 'Lack, Leder und klare Ansagen' },
   { id: 'puppy', name: 'Puppy Modus', text: 'Maske, Halsband und viel Wuff' },
   { id: 'brat', name: 'Brat Summer', text: 'Grell, klein geschrieben, Sonnenbrille' },
-  { id: 'pride', name: 'Pride Daddy', text: '20 Flaggen und zu jeder eine Person' },
+  { id: 'pride', name: 'Pride Daddy', text: 'Glitzer, Blumenkranz und 20 Flaggen' },
 ];
 export const gueltig = (id) => (THEMEN.some((t) => t.id === id) ? id : 'standard');
 /** Farben der Puppymaske. Alle hell genug für dunkle Schrift. */

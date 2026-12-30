@@ -25,7 +25,8 @@ Private Pflanzenpflege-App, deutsch. Web-App fürs iPhone, dazu eine eigene Andr
 ## Ton und Themes
 - Locker, queer, warm: Divas, Honey, thirsty, Slay. Fehler, Sicherung und Pflegeangaben bleiben sachlich. Nie Vorwürfe. Einzahl und Mehrzahl beachten.
 - Keine Gedankenstriche in Texten.
-- Themes: `standard`, `dunkel`, `noel` (Santa Daddy), `domtop` (Dom-Top-Daddy: Leder, Befehlston, „Good Boy“, schmaler Jockstrap statt Hose), `puppy` (Puppy Modus: Maske, Halsband, zwölf Farben in `themen.js`, „Good Pup“), `brat` (Brat Summer: Stroboskop nur nach Einschalten, 2 Sekunden).
+- Themes: `standard`, `dunkel`, `noel` (Santa Daddy), `domtop` (Dom-Top-Daddy: Leder, Befehlston, „Good Boy“, schmaler Jockstrap statt Hose), `puppy` (Puppy Modus: Maske, Halsband, zwölf Farben in `themen.js`, „Good Pup“), `brat` (Brat Summer: Stroboskop nur nach Einschalten, 2 Sekunden), `pride` (Pride Daddy: 20 Flaggen in `flaggen.js`, Schärpe, Blumenkranz, Glitzer im Bart).
+- Pride Daddy zeigt nur Daddy und Flaggen, bewusst keine weiteren Menschen. Flaggen müssen genau stimmen: Farben, Reihenfolge, Höhen und Zeichen mit der Originaldatei bei Wikimedia Commons abgleichen, nie aus dem Kopf. Die gewählte Flagge ist persönlich: Sie geht nie an die KI oder sonst irgendwohin.
 - Es gibt nur einen Daddy: die Figur. Die Pflanzen sind immer Divas. Du heißt King, Queen, Icon (nonbinär) oder beim Namen, ohne Auswahl Honey (`ANREDEN` in `texte.js`). Bei Dom-Top-Daddy Boy, Girl, Babe oder Name. Neue Texte nie mit fester Anrede schreiben. In der Sprechblase spricht Daddy als „ich“, nur bei Dom-Top-Daddy auch als „Daddy“. Im Puppy Modus seid ihr beide Pups, ein Rudel.
 - Daddy hält die Pflanze immer vor den Schritt, nichts Explizites. Keine echten Namen, Fotos, Songtexte oder fremden Werke. Einzige gewünschte Ausnahme: der Seitenhieb auf Elon Musk (Groq, nicht Grok) in der Einrichtung von Frag Daddy, ironisch, ohne Beschimpfung.
 
