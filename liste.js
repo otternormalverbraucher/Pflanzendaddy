@@ -52,12 +52,12 @@ export async function seiten(pflanzen, u, plan) {
     return raus;
   };
   const schreibe = (text, px, py, { art = TEXT, px: g = 28, dick = 400, ton: t = F.ink, breite = B - 2 * R, max } = {}) => {
-    x.font = `${dick} ${g}px ${art}`; x.fillStyle = t;
+    x.font = `${dick} ${g}px ${art}`; x.wordSpacing = art === FETT ? `${-g / 4}px` : '0px'; x.fillStyle = t;
     const l = zeilen(text, breite, max); l.forEach((z, i) => x.fillText(z, px, py + i * g * 1.28)); return l.length * g * 1.28;
   };
   /** Name in Zierschrift. Lange Wörter werden kleiner statt getrennt. */
   const name = (p, px, py, g, breite, max) => {
-    const n = k.pflanzenname(p), passt = () => { x.font = `700 ${g}px ${FETT}`; return n.split(/\s+/).every((w) => x.measureText(w).width <= breite); };
+    const n = k.pflanzenname(p), passt = () => { x.font = `700 ${g}px ${FETT}`; x.wordSpacing = `${-g / 4}px`; return n.split(/\s+/).every((w) => x.measureText(w).width <= breite); };
     while (g > 22 && !passt()) g -= 1;
     return schreibe(n, px, py, { art: FETT, px: g, dick: 700, breite, max });
   };

@@ -47,7 +47,7 @@ html{background:var(--grund);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--grund);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;transition:background .3s,color .3s}
 #inhalt{max-width:520px;margin:0 auto;padding:0 env(safe-area-inset-right) calc(30px + env(safe-area-inset-bottom)) env(safe-area-inset-left);overflow-x:clip;min-height:100vh}
 .mitleiste #inhalt{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
-h1,h2,.marke,.wer>b,.bald b,.gitter b,.kacheln b,.stand b{font-family:"Courier Prime","Courier New",monospace;font-weight:700}
+h1,h2,.marke,.wer>b,.bald b,.gitter b,.kacheln b,.stand b{font-family:"Courier Prime","Courier New",monospace;font-weight:700;word-spacing:-.25em} /* In der Schreibmaschinenschrift ist ein Leerzeichen so breit wie ein Buchstabe */
 h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;margin:0 0 20px;text-wrap:balance;overflow-wrap:anywhere;hyphens:auto}
 h2{font-size:24px;line-height:1.1;margin:32px 0 12px}
 p{margin:0 0 12px}ul{list-style:none;margin:0;padding:0}small{font-size:14px}a{color:inherit}
@@ -212,7 +212,7 @@ dialog{width:min(360px,calc(100vw - 32px));border:3px solid var(--rand);border-r
  & .l-bestimmt .brille{transform:translateY(3px) rotate(-3deg)}
  & .l-nervoes .brille{transform:translateY(40px) rotate(7deg)}
  & .l-panisch .brille{transform:translate(4px,-78px) rotate(-9deg)}& .l-panisch .brille path{stroke:#fff}& .g-froh>g{display:none}
- & :is(h1,h2,h3,.marke,.wer>b,.bald b,.gitter b,.kacheln b,.stand b){font-family:"Archivo Narrow","Arial Narrow",Arial,sans-serif;font-weight:500;letter-spacing:-.035em;text-transform:lowercase;text-shadow:0 0 1.5px currentColor}
+ & :is(h1,h2,h3,.marke,.wer>b,.bald b,.gitter b,.kacheln b,.stand b){font-family:"Archivo Narrow","Arial Narrow",Arial,sans-serif;font-weight:500;letter-spacing:-.035em;word-spacing:0;text-transform:lowercase;text-shadow:0 0 1.5px currentColor}
  & h1{font-size:46px;line-height:.95}& .monatskopf h1{font-size:34px}& .monat i:not(.duengen){background:#0a0a0a;color:#8ace00}& .legende i.giessen{background:#0a0a0a}& .marke-art:not(.duengen){background:#0a0a0a;color:#8ace00}& .monat .heute b{color:#8ace00}& h2{font-size:32px}& .marke{font-size:28px}& .blase h1{font-size:clamp(27px,8vw,36px)}& .gross h1{font-size:60px}
  & :is(.wer>b,.gitter b,.stand b){font-size:27px;line-height:1}& :is(.bald b,.kacheln b,.themen b){font-size:23px}
  & :is(.haupt,.zweit,.gefahr,.wahl span,#leiste a,.blase p,#meldung){text-transform:lowercase}
@@ -232,7 +232,7 @@ dialog{width:min(360px,calc(100vw - 32px));border:3px solid var(--rand);border-r
 .flattern{animation:flattern .32s ease-in-out infinite alternate}@keyframes flattern{to{transform:scaleX(.45)}}
 .l-urlaub .muetze,.l-urlaub .umhang{display:none}
 :root[data-thema=noel]{
- & :is(h1,h2,h3,.marke,.wer>b,.bald b,.gitter b,.kacheln b,.stand b){font-family:"Berkshire Swash","Snell Roundhand",cursive;font-weight:400;letter-spacing:0}
+ & :is(h1,h2,h3,.marke,.wer>b,.bald b,.gitter b,.kacheln b,.stand b){font-family:"Berkshire Swash","Snell Roundhand",cursive;font-weight:400;letter-spacing:0;word-spacing:0}
  & h1{font-size:37px;line-height:1.1}& h2{font-size:27px}& .marke{font-size:27px}& .blase h1{font-size:clamp(22px,6.6vw,30px)}& .monatskopf h1{font-size:28px}
  & .szene{margin-top:14px}& .oben{position:relative;z-index:1}
  & .l-bestimmt .rumpf{animation:tanz 3.200s ease-in-out infinite}
@@ -289,7 +289,7 @@ dialog{width:min(360px,calc(100vw - 32px));border:3px solid var(--rand);border-r
 @keyframes stempel{0%{transform:translate(-50%,-50%) rotate(-14deg) scale(3.2);opacity:0}9%{transform:translate(-50%,-50%) rotate(-7deg) scale(.94);opacity:1}12%{transform:translate(-50%,-50%) rotate(-9deg) scale(1.040)}15%,82%{transform:translate(-50%,-50%) rotate(-8deg);opacity:1}100%{transform:translate(-50%,-50%) rotate(-8deg);opacity:0}}
 :root[data-thema=domtop]{
  & body{background:#0c0b0d radial-gradient(#1a181c 1.2px,transparent 1.6px) 0 0/9px 9px}
- & :is(h1,h2,h3,.marke,.wer>b,.bald b,.gitter b,.kacheln b,.stand b,.themen b){font-family:"Archivo Narrow","Arial Narrow",Arial,sans-serif;text-transform:uppercase;font-weight:700;letter-spacing:.04em}
+ & :is(h1,h2,h3,.marke,.wer>b,.bald b,.gitter b,.kacheln b,.stand b,.themen b){font-family:"Archivo Narrow","Arial Narrow",Arial,sans-serif;text-transform:uppercase;font-weight:700;letter-spacing:.04em;word-spacing:0}
  & :is(.inhalt h2,.marke,.gross h1){background:linear-gradient(180deg,#fff 0%,#d3d6dc 42%,#8b8f97 52%,#e9ebef 78%,#a5a9b0 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
  & .inhalt .mitfoto h1{text-shadow:none}
  & .held{--licht:#8b1022;background:radial-gradient(ellipse 85% 75% at 72% 40%,var(--licht),#1a0a0e 78%);border-bottom:0}& :is(.l-froh,.l-urlaub){--licht:#d4142f}& .l-nervoes{--licht:#6d1420}& .l-panisch{--licht:#e0142c}
