@@ -20,6 +20,9 @@ Private Pflanzenpflege-App, deutsch. Web-App fürs iPhone, dazu eine eigene Andr
 - Giftigkeit ist auf Wunsch komplett entfernt. Keine Töne.
 - „Frag Daddy“ (`ki.js`): ausgeschaltet, bis unter „Mehr“ „KI nutzen“ an ist und ein eigener Schlüssel von Groq geprüft wurde. Jeder hat ein eigenes Konto. Muss kostenlos bleiben. Mistral schied aus, weil der Zugang für eigene Apps dort Geld kostet. Die KI ändert nie Termine. Chats stehen nicht in der Sicherung. Groq tauscht Modelle oft aus: Name in `DIENST.modell`.
 - Drinnen Zimmer und Ort, draußen nur Ort.
+- Pflanzenübersicht: sortieren nach Durst, Zimmer oder A bis Z, höchstens drei, nie etwas ausblenden (`sortiert` in `kern.js`).
+- Mitteilungen nennen keine Milliliter, nur „Wenig“, „Mittel viel“ oder „Viel Wasser“ (`mengenwort`). Die ml stehen in der App.
+- „Heute erledigt“ ist eine eingeklappte Zeile und verschwindet erst am nächsten Tag, nie von selbst nach Minuten. Gleichnamige Pflanzen immer mit Zimmer zeigen.
 - Logo: nur Daddy, ohne Schrift, nirgends beschnitten. Neue Bilder brauchen neue Dateinamen, sonst bleibt das alte im Zwischenspeicher.
 
 ## Ton und Themes

@@ -168,6 +168,22 @@ export function pflegeAendern(p, neu, heute) {
 /** Draußen gibt es kein Zimmer, nur den Ort. Das Zimmer bleibt gespeichert, falls die Pflanze wieder hereinkommt. */
 export const zimmer = (p) => (p.standort === 'draussen' ? '' : p.ort || '');
 /** Kurze Ortsangabe für Karten und Mitteilungen. */
+/** Reihenfolgen der Pflanzenübersicht. Nichts wird ausgeblendet. */
+export const SORTIERUNGEN = [['durst', 'Durst'], ['zimmer', 'Zimmer'], ['name', 'A bis Z']];
+/** Liefert Gruppen [Überschrift, Pflanzen]. Nur „Zimmer“ hat Überschriften, Draußen und ohne Zimmer stehen am Ende. */
+export function sortiert(pflanzen, art) {
+  const abc = (a, b) => a.localeCompare(b, 'de', { sensitivity: 'base', numeric: true });
+  const nachName = (a, b) => abc(pflanzenname(a), pflanzenname(b)) || abc(ortskurz(a), ortskurz(b)), nachDurst = (a, b) => (a.aufgaben.giessen.faellig < b.aufgaben.giessen.faellig ? -1 : a.aufgaben.giessen.faellig > b.aufgaben.giessen.faellig ? 1 : nachName(a, b));
+  if (art === 'name') return [['', [...pflanzen].sort(nachName)]];
+  if (art !== 'zimmer') return [['', [...pflanzen].sort(nachDurst)]];
+  const gruppen = new Map();
+  for (const p of [...pflanzen].sort(nachDurst)) {
+    const raum = zimmer(p).trim(), id = p.standort === 'draussen' ? '2' : raum ? `0${raum.toLocaleLowerCase('de')}` : '1';
+    if (!gruppen.has(id)) gruppen.set(id, [id === '2' ? 'Draußen' : raum || 'Ohne Zimmer', []]);
+    gruppen.get(id)[1].push(p);
+  }
+  return [...gruppen].sort(([a, [x]], [b, [y]]) => (a[0] === b[0] ? abc(x, y) : a[0] === '0' ? -1 : b[0] === '0' ? 1 : b[0] - a[0])).map(([, g]) => g);
+}
 export const ortskurz = (p) => zimmer(p) || p.platz || '';
 /** Bis Dezember 2026 gab es auch draußen ein Zimmer. Einmalig in den Ort übernehmen, damit nichts verschwindet. */
 export function orteOrdnen(d) {
@@ -202,6 +218,8 @@ export function giessmenge(p, heute) {
   const ml = anteil * (VOLUMEN[a.groesse] || VOLUMEN.mittel);
   return { art: 'topf', wort: anteil < 0.115 ? 'Wenig' : anteil < 0.175 ? 'Mittel' : 'Viel', von: runden(ml * 0.75), bis: runden(ml * 1.25), tauchbad: giessart(p)[0] === 'Tauchbad', geschaetzt: !Object.hasOwn(VOLUMEN, a.groesse || '') };
 }
+/** Kurzform ohne ml für Mitteilungen. Die Wörter gelten im Verhältnis zum Topf. */
+export const mengenwort = (m) => ({ tank: 'Tank auffüllen', luft: 'Nur befeuchten', beet: 'Viel Wasser', stand: m.wort.startsWith('Wenig') ? 'Wenig Wasser' : 'Wasser in den Untersetzer' })[m.art] || { Wenig: 'Wenig Wasser', Mittel: 'Mittel viel Wasser', Viel: 'Viel Wasser' }[m.wort];
 /** [Kurzform, Erklärung] */
 export function giessart(p) {
   if (tank(p)) return ['In den Wassertank', 'Den Einfüllstutzen nutzen. In den ersten Wochen nach dem Umtopfen zusätzlich von oben gießen, bis die Wurzeln das Wasser erreichen.'];

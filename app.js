@@ -22,6 +22,7 @@ const installiert = Boolean(huelle) || matchMedia('(display-mode: standalone)').
  * thema, strobo (an?), gefeiert (Tag), urlaube ({ id, von, bis, name, plan der verschickten Gießliste, fertig }). Fotos liegen einzeln. */
 let daten;
 let schluessel = '';
+let erledigtOffen = ''; // Tag, an dem „Heute erledigt“ aufgeklappt wurde
 let kiSchluessel = ''; // „Frag Daddy“ gibt es nur, wenn daten.ki an ist und dieser Schlüssel funktioniert hat
 let chat = null; // offener Chat { id, liste: [{ von: 'ich' | 'daddy', text, foto }], text, foto (gewählt, noch nicht gesendet), laeuft, fehler }
 let neu = null; // laufende Eingabe einer neuen Pflanze
@@ -62,7 +63,7 @@ function huellenpflanze(p, e) {
     const vorab = urlaube().filter((u) => u.von >= t && a.faellig > u.von).map((u) => u.von), geplant = vorab.length ? k.vorausschau(p, art, t, k.plus(t, VORRAT), urlaube()) : [];
     aufgaben[art] = { faellig: a.faellig, zuletzt: a.zuletzt || '', schritt, tage, abreise: vorab.filter((tag) => geplant.includes(tag) && a.zuletzt !== tag) };
   }
-  return { id: p.id, name: k.pflanzenname(p), menge: m.art === 'topf' ? `etwa ${m.von} bis ${m.bis} ml` : m.wort, wo: k.ortskurz(p), worte: { ...huellenworte(p), duengen: 'Gedüngt' }, aufgaben };
+  return { id: p.id, name: k.pflanzenname(p), menge: k.mengenwort(m), wo: k.ortskurz(p), worte: { ...huellenworte(p), duengen: 'Gedüngt' }, aufgaben };
 }
 function planAbgeben() {
   if (!huelle?.aufgaben) return;
@@ -281,16 +282,16 @@ const ansichten = {
     return `<section class="held l-${l}"><div class="oben"><b class="marke">plant daddy</b>${obenknoepfe()}</div>${lichterkette()}
       <div class="szene"><div class="blase"><h1>${titel}</h1><p>${satz}</p></div>${kiAn() ? `<a class="fragpille" href="#frag">${ic('sprechen')}Frag Daddy</a>` : ''}${fahne()}${daddy()}</div></section>
       <div class="inhalt">${abgleichKasten()}${alle.length ? '' : '<a class="haupt" href="#neu">Pflanze hinzufügen</a>'}${zusammenKasten()}${ferien === 'geplant' && k.abstandTage(t, urlaub().von) <= 30 ? `<a class="hinweis reisezeile" href="#reise/${urlaub().id}">${ic('koffer')}<span>${h(reisename(urlaub()))} ab ${datum(urlaub().von)}</span></a>` : ''}${liste('Thirsty', durst)}${liste('Hungry', hunger)}
-      ${fertig.length ? `<h2>Heute erledigt</h2><ul class="bald">${fertig.map(({ p, art }) => `<li><a href="#pflanze/${p.id}"><b>${h(k.pflanzenname(p))}</b><span>${getan(p, art)}</span></a>${ruecknahme(p, art)}</li>`).join('')}</ul>` : ''}
-      ${spaeter.length ? `<h2>Demnächst</h2><ul class="bald">${spaeter.map((a) => `<li data-karte="${a.p.id}"><a href="#pflanze/${a.p.id}"><b>${h(k.pflanzenname(a.p))}</b><span>${aufgabentitel(a.p, a.art)}: ${wann(a.faellig, a.art)}</span></a>${knopfFuer(a)}</li>`).join('')}</ul>` : ''}</div>`;
+      ${fertig.length ? `<details class="erledigt" ${erledigtOffen === t ? 'open' : ''}><summary>${ic('haken')}<b>${fertig.length} heute erledigt</b></summary><ul>${fertig.map(({ p, art }) => `<li><a href="#pflanze/${p.id}"><b>${h(k.pflanzenname(p))}</b><span>${h([getan(p, art), k.ortskurz(p)].filter(Boolean).join(', '))}</span></a>${ruecknahme(p, art)}</li>`).join('')}</ul></details>` : ''}
+      ${spaeter.length ? `<h2>Demnächst</h2><ul class="bald">${spaeter.map((a) => `<li data-karte="${a.p.id}"><a href="#pflanze/${a.p.id}"><b>${h(k.pflanzenname(a.p))}</b><span>${aufgabentitel(a.p, a.art)}: ${h([wann(a.faellig, a.art), k.ortskurz(a.p)].filter(Boolean).join(', '))}</span></a>${knopfFuer(a)}</li>`).join('')}</ul>` : ''}</div>`;
   },
 
   pflanzen() {
-    const p = [...daten.pflanzen];
-    if (geht) p.splice(geht.platz, 0, geht.p);
+    const p = geht ? [...daten.pflanzen, geht.p] : daten.pflanzen, art = k.SORTIERUNGEN.some(([id]) => id === daten.sortierung) ? daten.sortierung : 'durst';
+    const dazu = `<li><a href="#neu" class="dazu">${ic('plus')}<span>Neue Diva</span></a></li>`;
     return seite(`<h1>Deine Divas</h1>${p.length ? '' : '<p>Noch keine Pflanzen. Fotografiere deine erste, um Pflegetipps und Termine zu bekommen.</p>'}
-      <ul class="gitter">${p.map((x) => `<li class="${x.id === neueId ? 'waechst' : ''} ${x === geht?.p ? 'sashay' : ''}"><a class="${ton(x)}" href="#pflanze/${x.id}"><span class="buehne">${bild(x)}</span><b>${h(k.pflanzenname(x))}</b><span>${h(x.deutsch)}, ${h(wo(x))}</span>${balken(x)}<small>${durstig(x) ? 'Thirsty' : `Gießen: ${wann(x.aufgaben.giessen.faellig)}`}</small></a></li>`).join('')}
-      <li><a href="#neu" class="dazu">${ic('plus')}<span>Neue Diva</span></a></li></ul>`);
+      ${p.length > 3 ? `<fieldset class="sortierung"><legend class="nurlaut">Sortieren nach</legend>${k.SORTIERUNGEN.map(([id, name]) => `<label><input type="radio" name="sortierung" value="${id}" ${id === art ? 'checked' : ''}><span>${name}</span></label>`).join('')}</fieldset>` : ''}
+      ${k.sortiert(p, p.length > 3 ? art : 'durst').map(([titel, l]) => `${titel ? `<h2>${h(titel)}</h2>` : ''}<ul class="gitter">${l.map((x) => `<li class="${x.id === neueId ? 'waechst' : ''} ${x === geht?.p ? 'sashay' : ''}"><a class="${ton(x)}" href="#pflanze/${x.id}"><span class="buehne">${bild(x)}</span><b>${h(k.pflanzenname(x))}</b><span>${h(x.deutsch)}, ${h(wo(x))}</span>${balken(x)}<small>${durstig(x) ? 'Thirsty' : `Gießen: ${wann(x.aufgaben.giessen.faellig)}`}</small></a></li>`).join('')}${titel ? '' : dazu}</ul>`).join('')}${p.length > 3 && art === 'zimmer' ? `<ul class="gitter allein">${dazu}</ul>` : ''}`);
   },
 
   async pflanze(id) {
@@ -742,7 +743,7 @@ const tun = {
     daten.pflanzen = daten.pflanzen.filter((x) => x.id !== id);
     await schreiben({ daten, [`foto-${id}`]: undefined, [`chat-${id}`]: undefined });
     if (chat?.id === id) chat = null;
-    if (!RUHE()) { geht = { p, platz }; setTimeout(abgefangen(async () => { geht = null; if (location.hash === '#pflanzen') await zeigen(); }), 1400); }
+    if (!RUHE()) { geht = { p }; setTimeout(abgefangen(async () => { geht = null; if (location.hash === '#pflanzen') await zeigen(); }), 1400); }
     gehe('pflanzen');
   },
   async loslegen() {
@@ -867,6 +868,8 @@ inhalt.addEventListener('input', (e) => {
   if (id === 'reise-name' && !reise().id) entwurf.name = value;
   if (id === 'name') { neu.text = value; document.getElementById('vorschlaege').innerHTML = vorschlaege(value); }
 });
+// Aufgeklappt bleibt „Heute erledigt“ nur bis morgen
+inhalt.addEventListener('toggle', (e) => { if (e.target.matches('.erledigt')) erledigtOffen = e.target.open ? heute() : ''; }, true);
 inhalt.addEventListener('keydown', abgefangen(async (e) => { if (e.target.id === 'chattext' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); await chatSenden(); } }));
 inhalt.addEventListener('change', abgefangen(async (e) => {
   const f = e.target;
@@ -878,6 +881,7 @@ inhalt.addEventListener('change', abgefangen(async (e) => {
   if (f.id === 'fotowahl' && f.files[0]) return fotoVerarbeiten(f.files[0]);
   if (f.id === 'wiederherstellen' && f.files[0]) { await wiederherstellen(f.files[0]); f.value = ''; return; }
   if (f.name === 'thema') { daten.thema = gueltig(f.value); document.getElementById('anredeprobe').textContent = anredeprobe(); aussehen(); randfarbe(); document.getElementById('strobokasten').hidden = daten.thema !== 'brat'; document.getElementById('maskenkasten').hidden = daten.thema !== 'puppy'; document.getElementById('flaggenkasten').hidden = daten.thema !== 'pride'; await sichern(); return; }
+  if (f.name === 'sortierung') { daten.sortierung = f.value; await sichern(); await zeigen(); inhalt.querySelector('[name=sortierung]:checked')?.focus(); return; }
   if (f.name === 'flagge') { daten.flagge = flaggeGueltig(f.value); aussehen(); randfarbe(); await sichern(); return; }
   if (f.name === 'maske') { daten.maske = maskeGueltig(f.value); aussehen(); randfarbe(); await sichern(); return; }
   if (f.name === 'anrede' || f.id === 'rufname') {

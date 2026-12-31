@@ -27,3 +27,9 @@ test('Tauchbad und Untersetzer widersprechen der Menge nicht', () => {
   assert.equal(k.giessmenge(p('Phalaenopsis'), S).tauchbad, true); assert.equal(k.giessmenge(p('Phalaenopsis', { topf: 'ohne' }), S).tauchbad, false); assert.equal(k.giessmenge(p(M), S).tauchbad, false);
   assert.match(k.giessmenge(p('Dionaea muscipula'), S).wort, /Untersetzer/); assert.match(k.giessmenge(p('Dionaea muscipula'), '2027-01-10').wort, /feucht/); assert.equal(k.giessmenge(p('Nepenthes'), S).art, 'topf');
 });
+
+test('Mitteilungen nennen keine Milliliter', () => {
+  const { mengenwort } = k, w = (art, pflege, ort) => mengenwort(k.giessmenge(p(art, pflege, ort), S));
+  assert.equal(w(M), 'Mittel viel Wasser'); assert.equal(w(K), 'Wenig Wasser'); assert.equal(w(M, { topf: 'selbst' }), 'Tank auffüllen'); assert.equal(w('Rosa', {}, 'draussen'), 'Viel Wasser'); assert.equal(w('Dionaea muscipula'), 'Wasser in den Untersetzer'); assert.equal(mengenwort(k.giessmenge(p('Dionaea muscipula'), '2027-01-10')), 'Wenig Wasser');
+  for (const e of k.EINTRAEGE) for (const o of ['drinnen', 'draussen']) for (const topf of ['ohne', 'selbst', undefined]) { const x = mengenwort(k.giessmenge(p(e.namen[0].replace(' *', ''), { topf }, o), S)); assert.ok(x && x.length < 30 && !/\d|\bml\b/.test(x), `${e.deutsch}: ${x}`); }
+});
