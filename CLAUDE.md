@@ -19,7 +19,7 @@ Private Pflanzenpflege-App, deutsch. Web-App fürs iPhone, dazu eine eigene Andr
 - Gießmengen liegen bewusst niedrig, auf dem Niveau üblicher Ratgeber. Nicht wieder anheben. Fünf Topfgrößen.
 - Giftigkeit ist auf Wunsch komplett entfernt. Keine Töne.
 - „Frag Daddy“ (`ki.js`): ausgeschaltet, bis unter „Mehr“ „KI nutzen“ an ist und ein eigener Schlüssel von Groq geprüft wurde. Jeder hat ein eigenes Konto. Muss kostenlos bleiben. Mistral schied aus, weil der Zugang für eigene Apps dort Geld kostet. Die KI ändert nie Termine. Chats stehen nicht in der Sicherung. Groq tauscht Modelle oft aus: Name in `DIENST.modell`.
-- Drinnen Zimmer und Ort, draußen nur Ort.
+- Drinnen Zimmer und Ort, draußen nur Ort. Vorschläge stehen im Formular (`ortswahl`), nie `<datalist>`: Android zeichnet es selbst und überdeckt damit das Formular. Bei offener Tastatur verschwindet die Menüleiste. `tests/ueberlappung.cjs` prüft jede Seite auf Überlappungen.
 - Pflanzenübersicht: sortieren nach Durst, Zimmer oder A bis Z, höchstens drei, nie etwas ausblenden (`sortiert` in `kern.js`).
 - Mitteilungen nennen keine Milliliter, nur „Wenig“, „Mittel viel“ oder „Viel Wasser“ (`mengenwort`). Die ml stehen in der App.
 - „Heute erledigt“ ist eine eingeklappte Zeile und verschwindet erst am nächsten Tag, nie von selbst nach Minuten. Gleichnamige Pflanzen immer mit Zimmer zeigen.

@@ -514,10 +514,18 @@ const fahne = () => (gueltig(daten.thema) === 'pride' ? fahnenstange(flagge(date
 const anredeprobe = () => `Zum Beispiel: „${hallo(daten.thema)}“`;
 const obenknoepfe = () => `<div class="rechts"><a href="#mitteilungen" class="rund ${mitteilungAn() ? 'an' : ''}" aria-label="Mitteilungen, ${mitteilungAn() ? 'an' : 'aus'}">${ic('glocke')}</a><a href="#urlaub" class="rund ${['abreise', 'weg', 'zurueck'].includes(phase()) ? 'an' : ''}" aria-label="Urlaub">${ic('koffer')}</a></div>`;
 /** Zimmer und genauer Ort darin. Gespeichert als „ort“ (Zimmer) und „platz“ (Ort), damit ältere Einträge gültig bleiben.
- * Schon benutzte Angaben werden vorgeschlagen, damit sie überall gleich heißen. */
-const ortsfeld = (id, feld, titel, beispiel, p) => `<label class="feldname">${titel}<input id="${id}" data-id="${p.id || ''}" list="${id}liste" value="${h(p[feld])}" placeholder="${beispiel}" maxlength="60" autocomplete="off"></label><datalist id="${id}liste">${[...new Set(daten.pflanzen.filter((x) => feld === 'ort' || x.standort === p.standort).map((x) => x[feld]).filter(Boolean))].sort().map((o) => `<option value="${h(o)}">`).join('')}</datalist>`;
+ * Schon benutzte Angaben werden vorgeschlagen, damit sie überall gleich heißen. Bewusst ohne <datalist>: Android zeichnet dessen Liste selbst, teils durchsichtig und über dem Formular. */
+const ortsfeld = (id, feld, titel, beispiel, p) => `<label class="feldname">${titel}<input id="${id}" data-id="${p.id || ''}" data-ortsfeld="${feld}" value="${h(p[feld])}" placeholder="${beispiel}" maxlength="60" autocomplete="off"></label>`;
+/** Vorschläge stehen im Textfluss unter den Feldern und können deshalb nichts überdecken. Beim Antippen alle, beim Tippen nur passende. */
+function ortswahl(f, getippt) {
+  const feld = f.dataset.ortsfeld, standort = f.dataset.id ? pflanzeVon(f.dataset.id).standort : neu.standort, klein = (x) => x.toLocaleLowerCase('de'), wert = klein(f.value.trim());
+  const alle = [...new Set(daten.pflanzen.filter((x) => feld === 'ort' || x.standort === standort).map((x) => x[feld]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+  const l = alle.filter((x) => klein(x) !== wert && (!getippt || klein(x).includes(wert))), kasten = document.getElementById('ortswahl');
+  kasten.innerHTML = l.map((x) => `<button type="button" data-tu="ortWaehlen" data-feld="${f.id}" data-wert="${h(x)}">${h(x)}</button>`).join(''); kasten.hidden = !l.length; kasten.setAttribute('aria-label', `Vorschläge für ${feld === 'ort' ? 'Zimmer' : 'Ort'}`);
+}
+const ortskasten = '<div id="ortswahl" class="ortswahl" role="group" hidden></div>';
 /** Draußen genügt der Ort. */
-const ortsfelder = (p) => p.standort === 'draussen' ? ortsfeld('platz', 'platz', 'Ort', 'Balkon', p) : `<div class="paar">${ortsfeld('zimmer', 'ort', 'Zimmer', 'Wohnzimmer', p)}${ortsfeld('platz', 'platz', 'Ort', 'Fensterbank', p)}</div>`;
+const ortsfelder = (p) => p.standort === 'draussen' ? ortsfeld('platz', 'platz', 'Ort', 'Balkon', p) + ortskasten : `<div class="paar">${ortsfeld('zimmer', 'ort', 'Zimmer', 'Wohnzimmer', p)}${ortsfeld('platz', 'platz', 'Ort', 'Fensterbank', p)}</div>${ortskasten}`;
 const standliste = (p) => `<ul class="stand">${k.alleAufgaben([p]).map((a) => `<li><div><b>${aufgabentitel(p, a.art)}</b><span class="${wannKlasse(a)}">${wann(a.faellig, a.art)}</span>${a.art === 'giessen' ? balken(p) : ''}</div>${knopfFuer(a)}${k.letzter(p, a.art) ? `<p>Zuletzt ${a.zuletzt === heute() ? 'heute' : `am ${datum(a.zuletzt)}`}${ruecknahme(p, a.art)}</p>` : ''}${a.art === 'giessen' && a.zuletzt !== heute() ? `<p>${k.tank(p) ? 'Anzeige' : 'Erde'}<span>${a.faellig <= heute() ? meldeknopf(p, 'feucht') : ''}${meldeknopf(p, 'trocken')}</span></p>` : ''}</li>`).join('')}</ul>`;
 
 /** Angaben, die das Gießen beeinflussen. Eine Zeile je Angabe, alle freiwillig. Was gerade nichts bewirkt, bleibt weg. */
@@ -680,6 +688,11 @@ const tun = {
     await zeigen();
     const n = k.abstandTage(heute(), p.aufgaben.giessen.faellig);
     sagen(was === 'feucht' ? `Gemerkt. ${k.pflanzenname(p)} ist ${n === 1 ? 'morgen' : `in ${n} Tagen`} wieder dran.` : `Gemerkt. ${k.pflanzenname(p)} ist jetzt dran und kommt künftig früher.`, 'Ups, zurück', async () => { if (pflanzeVon(id) !== p) return; zurueck(); await sichern(); zeigen(); });
+  },
+  ortWaehlen({ feld, wert }) {
+    const f = document.getElementById(feld); f.value = wert;
+    for (const art of ['input', 'change']) f.dispatchEvent(new Event(art, { bubbles: true }));
+    document.getElementById('ortswahl').hidden = true; f.blur();
   },
   async ruecknahme({ id, art }, knopf) {
     if (knopf.disabled) return;
@@ -863,11 +876,28 @@ inhalt.addEventListener('input', (e) => {
   const { id, value } = e.target;
   if (id === 'chattext') chat.text = value;
   if (id === 'neu-spitzname') neu.spitzname = value;
+  if (e.target.dataset.ortsfeld) ortswahl(e.target, true);
   if (id === 'zimmer' && !e.target.dataset.id) neu.ort = value;
   if (id === 'platz' && !e.target.dataset.id) neu.platz = value;
   if (id === 'reise-name' && !reise().id) entwurf.name = value;
   if (id === 'name') { neu.text = value; document.getElementById('vorschlaege').innerHTML = vorschlaege(value); }
 });
+inhalt.addEventListener('focusin', (e) => { if (e.target.dataset.ortsfeld) ortswahl(e.target); });
+// Ein Tipp auf einen Vorschlag soll dem Feld nicht erst die Tastatur wegnehmen, sonst verrutscht der Knopf unter dem Finger.
+inhalt.addEventListener('pointerdown', (e) => { if (e.target.closest('.ortswahl')) e.preventDefault(); });
+inhalt.addEventListener('mousedown', (e) => { if (e.target.closest('.ortswahl')) e.preventDefault(); });
+// Solange die Tastatur offen ist, verschwindet die Menüleiste. Auf Android säße sie sonst auf der Tastatur und verdeckte das Formular.
+const tippfeld = (x) => x?.matches?.('textarea,input:not([type=radio],[type=checkbox],[type=file],[type=date],[type=time])');
+let volleHoehe = 0, breite = 0;
+function tastatur() {
+  const v = window.visualViewport, hoehe = v ? v.height * v.scale : innerHeight;
+  if (breite !== innerWidth) { breite = innerWidth; volleHoehe = 0; }
+  volleHoehe = Math.max(volleHoehe, hoehe);
+  const offen = tippfeld(document.activeElement) && hoehe < volleHoehe - 120, neuOffen = offen && !document.body.classList.contains('tastatur');
+  document.body.classList.toggle('tastatur', Boolean(offen));
+  if (neuOffen && document.activeElement.dataset.ortsfeld) document.getElementById('ortswahl')?.scrollIntoView({ block: 'nearest' });
+}
+tastatur(); (window.visualViewport || window).addEventListener('resize', tastatur); addEventListener('focusin', tastatur); addEventListener('focusout', () => setTimeout(tastatur));
 // Aufgeklappt bleibt „Heute erledigt“ nur bis morgen
 inhalt.addEventListener('toggle', (e) => { if (e.target.matches('.erledigt')) erledigtOffen = e.target.open ? heute() : ''; }, true);
 inhalt.addEventListener('keydown', abgefangen(async (e) => { if (e.target.id === 'chattext' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); await chatSenden(); } }));
