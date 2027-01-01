@@ -29,6 +29,7 @@ const plus = (tag, n) => new Date(Date.parse(tag) + n * 864e5).toISOString().sli
 (async () => {
   await new Promise((ok) => server.listen(8123, ok)); adb('reverse', 'tcp:8123', 'tcp:8123');
   const t = uhr(0)[0], p = (id, name, bisTag) => ({ id, art: 'Monstera deliciosa', deutsch: 'Fensterblatt', gattung: '', familie: '', spitzname: name, ort: 'Bad', standort: 'drinnen', vorschau: '', verlauf: [], aufgaben: { giessen: { faellig: plus(t, bisTag), zuletzt: plus(t, bisTag - 12), runde: 1 }, duengen: { faellig: plus(t, 200), zuletzt: null, runde: 1 } } });
+  sh('settings put global hide_error_dialogs 1'); sh('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS'); // Der Startbildschirm des Emulators hängt manchmal, sein Fenster läge sonst über der App
   adb('install', '-r', apk); starte(); await seite('Pl@ntNet', 60); foto('start'); schritt('App startet');
   await js(`document.querySelector('[data-tu=loslegen]').click()`); await seite('Hier stehen bald'); foto('heute');
   await daten({ pflanzen: [p('aa', 'Moni', 0)] }); await js(`location.hash = '#mitteilungen'`); await js('location.reload()'); await seite('Noch aus');
